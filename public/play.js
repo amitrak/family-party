@@ -127,6 +127,15 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
+// Export canvas as compact JPEG guaranteed to stay well under server/SQLite limits without corrupting base64!
+function exportCanvasJpeg(canvas, maxChars = 110_000) {
+  for (const q of [0.74, 0.56, 0.42]) {
+    const out = canvas.toDataURL("image/jpeg", q);
+    if (out.length <= maxChars) return out;
+  }
+  return canvas.toDataURL("image/jpeg", 0.32);
+}
+
 function init() {
   const params = new URLSearchParams(window.location.search);
   const code = (params.get("room") || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
@@ -243,10 +252,14 @@ function connectSocket() {
   };
 }
 
-// Reconnect instantly when waking an iPhone/iPad/Android phone from sleep
+// Reconnect instantly when waking an iPhone/iPad/Android phone from sleep (and probe zombie sockets!)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && roomCode && (!ws || ws.readyState !== WebSocket.OPEN)) {
-    connectSocket();
+  if (document.visibilityState === "visible" && roomCode) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      connectSocket();
+    } else {
+      try { ws.send(JSON.stringify({ type: "ping" })); } catch { connectSocket(); }
+    }
   }
 });
 window.addEventListener("pageshow", () => {
@@ -975,7 +988,7 @@ function renderPhoneNapkin(me) {
         const noun = nouns[Math.floor(Math.random() * nouns.length)];
         title = `${adj} ${noun}`;
       }
-      const imageData = canvas.toDataURL("image/jpeg", 0.75);
+      const imageData = exportCanvasJpeg(canvas);
       arcadeAudio.play("lock");
       send({ type: "napkin_submit", title, tagline, imageData });
     });
@@ -2564,7 +2577,7 @@ function renderPhoneTelephone(me) {
       document.getElementById("btnTpDraw")?.addEventListener("click", () => {
         const canvas = document.getElementById("napkinCanvas");
         if (!canvas) return;
-        send({ type: "telephone_draw", imageData: canvas.toDataURL("image/jpeg", 0.72) });
+        send({ type: "telephone_draw", imageData: exportCanvasJpeg(canvas) });
       });
       return;
     }

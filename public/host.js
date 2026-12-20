@@ -39,6 +39,12 @@ let lastLaughStageKey = "";
 let lastGazetteKey = "";
 const walkonQueue = [];
 let walkonActive = false;
+let walkonTimers = [];
+
+function clearWalkonTimers() {
+  for (const t of walkonTimers) clearTimeout(t);
+  walkonTimers = [];
+}
 
 const AMBIENT_GAZETTE_LINES = [
   "WEATHER: 114°F IN HEMET • CRAZY CARL SPOTTED NEGOTIATING AT THE BUFFET",
@@ -112,12 +118,14 @@ function drainWalkonQueue() {
   document.body.appendChild(el);
   arcadeAudio.play("slam");
   if (prof?.signatureEmoji) {
-    setTimeout(() => arcadeAudio.playReaction(prof.signatureEmoji), 200);
+    walkonTimers.push(setTimeout(() => arcadeAudio.playReaction(prof.signatureEmoji), 200));
   }
-  setTimeout(() => {
-    el.remove();
-    drainWalkonQueue();
-  }, 1950);
+  walkonTimers.push(
+    setTimeout(() => {
+      el.remove();
+      drainWalkonQueue();
+    }, 1950)
+  );
 }
 
 function startLiveRoast(key, payload) {
@@ -640,6 +648,7 @@ function connectSocket() {
           "hottakes_voted",
           "player_joined",
           "player_left",
+          "player_presence",
           "style_changed",
           "spice_changed",
           "team_mode_changed",
@@ -748,7 +757,13 @@ function connectSocket() {
         "fibbage_voted",
         "twotruths_voted",
         "hottakes_voted",
+        "player_presence",
       ]);
+      if (state.lastEvent && state.lastEvent.type === "player_presence" && state.mode !== "lobby") {
+        tryPatchPlayerStatusStrip();
+        updateWaitingBanner();
+        return;
+      }
       if (state.lastEvent && stripOnlyEvents.has(state.lastEvent.type) && tryPatchPlayerStatusStrip()) {
         updateWaitingBanner();
         return;
@@ -774,8 +789,12 @@ function connectSocket() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && roomCode && (!ws || ws.readyState !== WebSocket.OPEN)) {
-    connectSocket();
+  if (document.visibilityState === "visible" && roomCode) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      connectSocket();
+    } else {
+      try { ws.send(JSON.stringify({ type: "ping" })); } catch { connectSocket(); }
+    }
   }
 });
 window.addEventListener("pageshow", () => {
@@ -3337,6 +3356,7 @@ function render() {
   if (!state) return;
 
   if (state.mode !== "lobby") {
+    clearWalkonTimers();
     walkonQueue.length = 0;
     walkonActive = false;
     document.getElementById("walkonSplash")?.remove();

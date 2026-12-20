@@ -532,6 +532,7 @@ class ArcadeAudio {
 
     this.musicTimer = setInterval(() => {
       if (!this.musicEnabled || this.muted || this.musicDucked) return;
+      if (!this.ctx || this.ctx.state !== "running") return;
       const idx = this.musicStep % track.melody.length;
       const m = track.melody[idx];
       const b = track.bass[idx];
@@ -555,6 +556,20 @@ class ArcadeAudio {
     }
   }
 
+  cacheAudioUrl(text, url) {
+    if (this.audioCache.has(text)) {
+      this.audioCache.delete(text);
+    } else if (this.audioCache.size >= 60) {
+      const oldestKey = this.audioCache.keys().next().value;
+      const oldestUrl = this.audioCache.get(oldestKey);
+      this.audioCache.delete(oldestKey);
+      if (oldestUrl) {
+        try { URL.revokeObjectURL(oldestUrl); } catch {}
+      }
+    }
+    this.audioCache.set(text, url);
+  }
+
   prefetch(text) {
     if (this.muted || !this.voiceEnabled || !text) return Promise.resolve("");
     if (this.audioCache.has(text)) return Promise.resolve(this.audioCache.get(text));
@@ -570,7 +585,7 @@ class ArcadeAudio {
         if (res.ok && contentType.startsWith("audio/")) {
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
-          this.audioCache.set(text, url);
+          this.cacheAudioUrl(text, url);
           return url;
         }
         return "";
@@ -636,7 +651,7 @@ class ArcadeAudio {
         const blob = await res.blob();
         if (mySeq !== this.speakSeq) return;
         const url = URL.createObjectURL(blob);
-        this.audioCache.set(text, url);
+        this.cacheAudioUrl(text, url);
         playVoiceAudio(url);
         return;
       }

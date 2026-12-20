@@ -588,12 +588,19 @@ export class PartyRoom extends DurableObject<{
     };
   }
 
+  private publicState(): Omit<RoomState, "usedDecks"> | null {
+    if (!this.state) return null;
+    const { usedDecks: _internalDecks, ...pub } = this.state;
+    return pub;
+  }
+
   private broadcast(): void {
-    if (!this.state) return;
-    // Lean delta broadcast: static roster/worlds/helpers are sent once on socket connect (~20x smaller!)
+    const pub = this.publicState();
+    if (!pub) return;
+    // Lean delta broadcast: static roster/worlds/helpers sent once on connect & server-only usedDecks stripped
     const payload = JSON.stringify({
       type: "state",
-      state: this.state,
+      state: pub,
     });
     for (const ws of this.ctx.getWebSockets()) {
       try {
@@ -841,8 +848,13 @@ export class PartyRoom extends DurableObject<{
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(meta);
 
+    let reconnectedPlayer = false;
     if (role === "player" && playerId && this.state!.players[playerId]) {
+      reconnectedPlayer = !this.state!.players[playerId].connected;
       this.state!.players[playerId].connected = true;
+      if (reconnectedPlayer) {
+        this.emit("player_presence");
+      }
       await this.persist();
     }
 
@@ -850,7 +862,7 @@ export class PartyRoom extends DurableObject<{
     server.send(
       JSON.stringify({
         type: "state",
-        state: this.state,
+        state: this.publicState(),
         roster: FAMILY_ROSTER,
         worlds: FAMILY_WORLDS,
         helpers: {
@@ -862,7 +874,7 @@ export class PartyRoom extends DurableObject<{
       })
     );
 
-    if (role === "player" && playerId && this.state!.players[playerId]) {
+    if (reconnectedPlayer) {
       this.broadcast();
     }
 
@@ -1254,7 +1266,12 @@ export class PartyRoom extends DurableObject<{
 
         const title = String(msg.title || "Mystery Invention").trim().slice(0, 48) || "Mystery Invention";
         const tagline = String(msg.tagline || "").trim().slice(0, 80);
-        const imageData = String(msg.imageData || "").slice(0, 220_000); // cap ~220KB per napkin
+        const rawImg = String(msg.imageData || "");
+        if (rawImg.length > 180_000) {
+          ws.send(JSON.stringify({ type: "error", message: "Drawing was too large — please tap Submit again!" }));
+          return;
+        }
+        const imageData = rawImg;
 
         state.napkin.submissions[playerId] = {
           playerId,
@@ -1784,7 +1801,12 @@ export class PartyRoom extends DurableObject<{
       case "telephone_draw": {
         if (state.mode !== "telephone" || !state.telephone || state.telephone.phase !== "draw") return;
         const playerId = String(msg.playerId || meta.playerId || "");
-        const imageData = String(msg.imageData || "").slice(0, 220_000);
+        const rawImg = String(msg.imageData || "");
+        if (rawImg.length > 180_000) {
+          ws.send(JSON.stringify({ type: "error", message: "Drawing was too large — please tap Send again!" }));
+          return;
+        }
+        const imageData = rawImg;
         const chain = state.telephone.chains.find((c) => c.drawerId === playerId);
         if (!chain || !imageData) return;
         chain.drawing = imageData;
@@ -2222,8 +2244,9 @@ export class PartyRoom extends DurableObject<{
       const state = await this.ensureState();
       if (state.players[meta.playerId]) {
         state.players[meta.playerId].connected = false;
-        await this.persist();
+        this.emit("player_presence");
         this.broadcast();
+        await this.persist();
       }
     }
   }
@@ -2232,8 +2255,32 @@ export class PartyRoom extends DurableObject<{
     await this.webSocketClose(ws);
   }
 
+  private getActivePhaseDeadline(state: RoomState): number | null {
+    if (state.mode === "napkin" && state.napkin && (state.napkin.phase === "draw" || state.napkin.phase === "vote")) return state.napkin.deadline;
+    if (state.mode === "trivia" && state.trivia && state.trivia.phase === "question") return state.trivia.deadline;
+    if (state.mode === "blankout" && state.blankout && (state.blankout.phase === "write" || state.blankout.phase === "vote")) return state.blankout.deadline;
+    if (state.mode === "gauntlet" && state.gauntlet && state.gauntlet.phase === "play") return state.gauntlet.deadline;
+    if (state.mode === "xmasclips" && state.xmasclips && state.xmasclips.phase === "question") return state.xmasclips.deadline;
+    if (state.mode === "mostlikely" && state.mostlikely && state.mostlikely.phase === "vote") return state.mostlikely.deadline;
+    if (state.mode === "bargain" && state.bargain && state.bargain.phase === "question") return state.bargain.deadline;
+    if (state.mode === "telephone" && state.telephone && ["write", "draw", "guess", "vote"].includes(state.telephone.phase)) return state.telephone.deadline;
+    if (state.mode === "caption" && state.caption && (state.caption.phase === "write" || state.caption.phase === "vote")) return state.caption.deadline;
+    if (state.mode === "fibbage" && state.fibbage && (state.fibbage.phase === "write" || state.fibbage.phase === "vote")) return state.fibbage.deadline;
+    if (state.mode === "twotruths" && state.twotruths && (state.twotruths.phase === "write" || state.twotruths.phase === "vote")) return state.twotruths.deadline;
+    if (state.mode === "hottakes" && state.hottakes && state.hottakes.phase === "vote") return state.hottakes.deadline;
+    return null;
+  }
+
   async alarm(): Promise<void> {
     const state = await this.ensureState();
+    // Guard against stale alarms left over from an earlier round/phase that auto-advanced early!
+    const activeDeadline = this.getActivePhaseDeadline(state);
+    if (!activeDeadline || Date.now() + 250 < activeDeadline) {
+      if (activeDeadline && activeDeadline > Date.now()) {
+        await this.ctx.storage.setAlarm(activeDeadline);
+      }
+      return;
+    }
     if (state.mode === "napkin" && state.napkin) {
       if (state.napkin.phase === "draw") {
         await this.beginNapkinPitches(state);
