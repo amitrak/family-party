@@ -225,6 +225,10 @@ function connectSocket() {
       showPhoneToast(msg.message);
       return;
     }
+    if (msg.type === "room_reset") {
+      showPhoneToast("🔄 New room started! Scan the new QR code or enter the new room code.");
+      return;
+    }
     if (msg.type === "carl_attack" && msg.targetPlayerId === playerId) {
       showCarlPhoneAmbush(msg.fromName);
       return;

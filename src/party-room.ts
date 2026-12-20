@@ -817,28 +817,33 @@ export class PartyRoom extends DurableObject<{
     const playerId = url.searchParams.get("playerId") || undefined;
     const isFresh = role === "host" && url.searchParams.get("fresh") === "1";
 
-    if (isFresh) {
-      const hasLivePlayer = this.ctx.getWebSockets().some((s) => {
+    if (isFresh && this.state) {
+      // Fresh TV session: ALWAYS cleanly reset the room & disconnect stale ghost player sockets!
+      await this.ctx.storage.deleteAlarm().catch(() => {});
+      for (const s of this.ctx.getWebSockets()) {
         const m = s.deserializeAttachment() as SocketMeta | null;
-        return m?.role === "player";
-      });
-      if (!hasLivePlayer && this.state) {
-        this.state.mode = "lobby";
-        this.state.spiceLevel = "pg";
-        this.state.teamMode = "solo";
-        this.state.pinkMode = false;
-        this.state.christmasMode = false;
-        this.state.playlistIndex = 0;
-        this.state.gamesPlayed = 0;
-        this.state.prevLeaderId = undefined;
-        this.state.rivalryCallout = "";
-        this.state.comebackBanner = "";
-        this.state.yearbookId = undefined;
-        this.state.displayCode = this.state.roomCode;
-        this.state.players = {};
-        this.resetRoundPowerups(this.state);
-        await this.persist();
+        if (m?.role === "player") {
+          try {
+            s.send(JSON.stringify({ type: "room_reset" }));
+            s.close(1000, "Room reset");
+          } catch {}
+        }
       }
+      this.state.mode = "lobby";
+      this.state.spiceLevel = "pg";
+      this.state.teamMode = "solo";
+      this.state.pinkMode = false;
+      this.state.christmasMode = false;
+      this.state.playlistIndex = 0;
+      this.state.gamesPlayed = 0;
+      this.state.prevLeaderId = undefined;
+      this.state.rivalryCallout = "";
+      this.state.comebackBanner = "";
+      this.state.yearbookId = undefined;
+      this.state.displayCode = this.state.roomCode;
+      this.state.players = {};
+      this.resetRoundPowerups(this.state);
+      await this.persist();
     }
 
     const pair = new WebSocketPair();
@@ -910,29 +915,26 @@ export class PartyRoom extends DurableObject<{
         const guestName = String(msg.guestName || "").trim().slice(0, 16);
         if (!playerId) return;
 
-        // Prevent claiming a character already taken by another player
+        // Prevent claiming a character actively connected by another player;
+        // if the previous holder is disconnected (stale tab / switched browser), seamlessly reclaim it!
+        let reclaimedScore = 0;
         if (characterId !== "guest") {
-          const takenByOther = Object.values(state.players).some(
+          const takenByOther = Object.values(state.players).find(
             (p) => p.characterId === characterId && p.id !== playerId
           );
           if (takenByOther) {
-            ws.send(JSON.stringify({ type: "error", message: "That character is already taken!" }));
-            return;
+            if (takenByOther.connected) {
+              ws.send(JSON.stringify({ type: "error", message: "That character is already taken!" }));
+              return;
+            }
+            reclaimedScore = takenByOther.score || 0;
+            delete state.players[takenByOther.id];
           }
         }
 
         const profile = FAMILY_ROSTER.find((c) => c.id === characterId);
         const existing = state.players[playerId];
         const isBot = playerId.startsWith("bot_");
-        // Never let demo bots steal VIP from real humans!
-        if (!isBot) {
-          for (const p of Object.values(state.players)) {
-            if (p.id.startsWith("bot_")) p.isVip = false;
-          }
-        }
-        const hasAnyHumanVip = Object.values(state.players).some(
-          (p) => p.isVip && p.id !== playerId && !p.id.startsWith("bot_")
-        );
 
         const name = profile ? profile.name : guestName || "Guest";
         const avatar = profile ? profile.avatars[avatarStyle] : "";
@@ -952,11 +954,14 @@ export class PartyRoom extends DurableObject<{
           fallbackAvatar,
           color,
           title,
-          score: existing?.score ?? 0,
+          score: existing?.score ?? reclaimedScore,
           connected: true,
-          isVip: isBot ? false : (existing?.isVip ?? !hasAnyHumanVip),
+          isVip: false,
           kidHelper: existing?.kidHelper ?? Boolean(profile?.kidHelperDefault),
         };
+
+        // Ensure Andrew is ALWAYS VIP whenever Andrew is in the room (otherwise first human!)
+        this.ensureVip(state);
 
         ws.serializeAttachment({ role: "player", playerId } satisfies SocketMeta);
         if (isNewJoin) {
@@ -2630,9 +2635,21 @@ export class PartyRoom extends DurableObject<{
   }
 
   private ensureVip(state: RoomState): void {
-    const players = Object.values(state.players);
-    if (players.length > 0 && !players.some((p) => p.isVip)) {
-      players[0].isVip = true;
+    const humans = Object.values(state.players).filter((p) => !p.id.startsWith("bot_"));
+    // Bots are never VIP when humans exist
+    for (const p of Object.values(state.players)) {
+      if (p.id.startsWith("bot_")) p.isVip = false;
+    }
+    if (humans.length === 0) return;
+    // Rule: Whenever Andrew is playing, Andrew is ALWAYS the sole VIP!
+    const andrew = humans.find((p) => p.characterId === "andrew");
+    if (andrew) {
+      for (const p of humans) p.isVip = p.id === andrew.id;
+      return;
+    }
+    // Otherwise keep an existing human VIP, or promote the first human
+    if (!humans.some((p) => p.isVip)) {
+      humans[0].isVip = true;
     }
   }
 

@@ -1388,6 +1388,11 @@ function renderTopbar() {
           <span style="font-size:0.85rem; color:var(--text-dim);">${state?.spiceLevel === "nc17" ? "🔥 ROOM" : "ROOM"}</span>
           <span class="room-code-text">${esc(shownCode)}</span>
         </div>
+        ${
+          !inGame
+            ? `<button class="btn btn-ghost btn-sm" id="btnNewRoom" title="Start a brand-new empty room &amp; QR code">🔄 New Room</button>`
+            : ""
+        }
         <button class="btn btn-ghost btn-sm" id="btnSound" title="Toggle Sound &amp; Voice">
           ${arcadeAudio.muted ? "🔇" : "🔊"}
         </button>
@@ -3604,6 +3609,25 @@ function render() {
 
   document.getElementById("btnFullscreen")?.addEventListener("click", () => {
     toggleTvFullscreen();
+  });
+
+  document.getElementById("btnNewRoom")?.addEventListener("click", async () => {
+    arcadeAudio.play("blip");
+    let nextCode = "";
+    try {
+      const res = await fetch(`/api/room/new?exclude=${encodeURIComponent(roomCode)}`, { cache: "no-store" });
+      const data = await res.json();
+      nextCode = data.roomCode;
+    } catch {}
+    if (!nextCode || nextCode === roomCode) {
+      nextCode = `P${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    }
+    roomCode = nextCode;
+    isFreshSession = true;
+    lastEventId = 0;
+    const demoSuffix = isDemoMode ? "&demo=1" : "";
+    window.history.replaceState({}, "", `${window.location.pathname}?room=${nextCode}${demoSuffix}`);
+    connectSocket();
   });
 
   document.querySelectorAll("[data-set-theme]").forEach((btn) => {

@@ -14,10 +14,17 @@ const PG_START_CODES = [
   "PINK", "STAR", "PONY", "CAKE", "GLOW", "BOWS", "GOLD", "SNOW",
   "GIFT", "WISH", "BELL", "FROG", "DUCK", "MOON", "HUGS", "PLAY",
   "COOL", "ZOOM", "MINT", "GEMS", "BEAR", "TACO", "TOAD", "FAWN",
+  "SURF", "WAVE", "PALM", "SAND", "COVE", "PIER", "TIDE", "KELP",
+  "PINE", "TREE", "SLED", "YULE", "MIST", "HOOP", "KITE", "LION",
+  "WOLF", "HAWK", "DEER", "SEAL", "CRAB", "CLAM", "PLUM", "PEAR",
+  "LIME", "KIWI", "SODA", "FIZZ", "JAZZ", "ROCK", "BEAT", "DRUM",
+  "HERO", "KING", "DUKE", "CHEF", "WAND", "RING", "CAPE", "BOLT",
 ];
 
-function generateRoomCode(): string {
-  return PG_START_CODES[Math.floor(Math.random() * PG_START_CODES.length)];
+function generateRoomCode(exclude = ""): string {
+  const ex = exclude.toUpperCase();
+  const pool = ex ? PG_START_CODES.filter((c) => c !== ex) : PG_START_CODES;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 /**
@@ -136,9 +143,13 @@ export default {
       return stub.fetch(new Request(forwardUrl.toString(), request));
     }
 
-    // 2. Create a fresh 4-letter room code
+    // 2. Create a fresh 4-letter room code (never repeating ?exclude=OLD)
     if (url.pathname === "/api/room/new") {
-      return Response.json({ roomCode: generateRoomCode() });
+      const exclude = (url.searchParams.get("exclude") || "").replace(/[^a-zA-Z0-9]/g, "");
+      return Response.json(
+        { roomCode: generateRoomCode(exclude) },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     // 3. Gemini Voice Announcer endpoint with Cloudflare Edge Caching & natural host direction
