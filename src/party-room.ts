@@ -3213,14 +3213,14 @@ export class PartyRoom extends DurableObject<{
   private async beginTelephoneDraw(state: RoomState): Promise<void> {
     if (!state.telephone) return;
     const fallbackPhrases = shuffle([
-      "A Tea-Rex spilling the tea",
-      "Guac & Roll: avocado shredding guitar",
-      "Uncle Allen riding a pink flamingo in Hemet",
+      "Crazy Carl selling a haunted cactus in Hemet",
+      "Andrew refusing a Keurig pod in slow motion",
+      "Allen riding a pink flamingo in Hemet",
       "Santa Claws pinching a snowman",
       "Bernice judging Aunt Chris's casserole",
       "Ghosting: a ghost ignoring a ringing phone",
-      "Santa zooming on Sterling's electric scooter",
-      "Fleece Navidad: sheep tangled in Christmas lights",
+      "Santa zooming on Sterling's electric e-bike",
+      "G-Jo spotting a 70%-off Pottery Barn lamp from space",
       "Salty salt shaker storming out of the room",
       "Franny building a castle out of pink glitter",
       "G-Jo winning a coupon championship",
@@ -3688,9 +3688,9 @@ export class PartyRoom extends DurableObject<{
     const spice = state.spiceLevel || "pg";
     const pool =
       spice === "nc17"
-        ? [...HOT_TAKES_NC17, ...HOT_TAKES_PG13, ...HOT_TAKES_PG]
+        ? HOT_TAKES_NC17
         : spice === "pg13"
-        ? [...HOT_TAKES_PG13, ...HOT_TAKES_PG]
+        ? HOT_TAKES_PG13
         : HOT_TAKES_PG;
     const prompts = this.pickFresh(state, `hottakes:${spice}`, pool, 4, (p) => p.id);
     const deadline = Date.now() + 16_000;
