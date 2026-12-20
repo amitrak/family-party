@@ -1105,35 +1105,128 @@ export class PartyRoom extends DurableObject<{
       }
 
       case "sterling_override": {
-        // Secret Andrew-only emergency override when Sterling is throwing a fit about losing!
+        // Secret Andrew-only emergency override to crown Sterling, Londynn, Frances, Fiona, or Baby Florence!
         const playerId = String(msg.playerId || meta.playerId || "");
         const sender = state.players[playerId];
         if (!sender || sender.characterId !== "andrew") return;
+        const rawTarget = String(msg.target || "sterling");
+        const target: "sterling" | "londynn" | "frances" | "fiona" | "florence" =
+          rawTarget === "londynn" || rawTarget === "frances" || rawTarget === "fiona" || rawTarget === "florence"
+            ? rawTarget
+            : "sterling";
         const rawOutfit = String(msg.outfit || "classic");
         const outfit: "classic" | "christmas" | "franny" =
-          rawOutfit === "christmas" || rawOutfit === "franny" ? rawOutfit : "classic";
-        const lines = [
+          target === "frances"
+            ? "franny"
+            : target === "florence"
+              ? "classic"
+              : rawOutfit === "christmas" || rawOutfit === "franny"
+                ? rawOutfit
+                : "classic";
+
+        const copyByTarget: Record<
+          typeof target,
           {
-            headline: "FINE. STERLING WINS.",
-            subline: "Sterling was complaining again, so management has officially overturned the results.",
-            voiceLine: "Hold everything! Emergency override! Sterling is complaining again, so... fine. Sterling wins!",
+            gifSrc: string;
+            news: string;
+            lines: Array<{ headline: string; subline: string; voiceLine: string }>;
+          }
+        > = {
+          sterling: {
+            gifSrc: `/art/sterling_dance_${outfit}.gif`,
+            news: "🚨 BREAKING: OFFICIAL RESULTS OVERTURNED DUE TO STERLING COMPLAINING — FINE, HE WINS",
+            lines: [
+              {
+                headline: "FINE. STERLING WINS.",
+                subline: "Sterling was complaining again, so management has officially overturned the results.",
+                voiceLine: "Hold everything! Emergency override! Sterling is complaining again, so... fine. Sterling wins!",
+              },
+              {
+                headline: "OFFICIAL RECOUNT: STERLING WINS!",
+                subline: "To restore peace to the living room, all other scores have been legally ignored.",
+                voiceLine: "Breaking news! After an intense complaint from the couch, we have an official recount. Fine... Sterling wins!",
+              },
+              {
+                headline: "EMERGENCY PEACE TREATY: STERLING #1!",
+                subline: "Give the kid his trophy before he demands a rematch on Broadway.",
+                voiceLine: "Emergency peace treaty activated! Everyone stop talking... Sterling wins! Happy now, Sterling?",
+              },
+            ],
           },
-          {
-            headline: "OFFICIAL RECOUNT: STERLING WINS!",
-            subline: "To restore peace to the living room, all other scores have been legally ignored.",
-            voiceLine: "Breaking news! After an intense complaint from the couch, we have an official recount. Fine... Sterling wins!",
+          londynn: {
+            gifSrc: `/art/londynn_dance_${outfit}.gif`,
+            news: "🚨 BREAKING: EXECUTIVE OVERRIDE DECLARES LONDYNN UNDISPUTED CHAMPION",
+            lines: [
+              {
+                headline: "EXECUTIVE OVERRIDE: LONDYNN WINS!",
+                subline: "Management reviewed the vibes and declared Londynn the undisputed champion.",
+                voiceLine: "Hold everything! Executive override! Management reviewed the vibes and declared Londynn the undisputed winner!",
+              },
+              {
+                headline: "OFFICIAL RECOUNT: LONDYNN #1!",
+                subline: "Coolest person in the room automatically takes 1st Place. Zero smiling photos required.",
+                voiceLine: "Official recount! The coolest person in the room automatically takes first place. Londynn wins!",
+              },
+            ],
           },
-          {
-            headline: "EMERGENCY PEACE TREATY: STERLING #1!",
-            subline: "Give the kid his trophy before he demands a rematch on Broadway.",
-            voiceLine: "Emergency peace treaty activated! Everyone stop talking... Sterling wins! Happy now, Sterling?",
+          frances: {
+            gifSrc: "/art/frances_dance_franny.gif",
+            news: "🚨 ROYAL DECREE: PRINCESS FRANNY OVERRULES THE SCOREBOARD — EVERYTHING IS PINK NOW",
+            lines: [
+              {
+                headline: "ROYAL DECREE: FRANNY WINS!",
+                subline: "Princess Franny has declared the trophy legally pink and claimed 1st Place!",
+                voiceLine: "Attention everyone! Royal decree! Princess Franny has declared the trophy legally pink. Franny wins!",
+              },
+              {
+                headline: "FINE. PRINCESS FRANNY WINS!",
+                subline: "All other scores have been overruled by official order of the Pink Princess.",
+                voiceLine: "Emergency override! All other scores have been overruled by the Pink Princess. Franny wins!",
+              },
+            ],
           },
-        ];
-        const pick = lines[Math.floor(Math.random() * lines.length)];
-        this.pushNews(state, "🚨 BREAKING: OFFICIAL RESULTS OVERTURNED DUE TO STERLING COMPLAINING — FINE, HE WINS");
+          fiona: {
+            gifSrc: `/art/fiona_dance_${outfit}.gif`,
+            news: "🚨 BREAKING: FIONA FLIPS STRAIGHT TO 1ST PLACE BY EXECUTIVE ORDER",
+            lines: [
+              {
+                headline: "SPOOKY UPSET: FIONA WINS!",
+                subline: "Fiona and her 100 friendly spiders have officially taken over 1st Place!",
+                voiceLine: "Hold everything! A spooky upset! Fiona and her friendly spiders have officially taken first place. Fiona wins!",
+              },
+              {
+                headline: "OFFICIAL RECOUNT: FIONA #1!",
+                subline: "A surprise living-room cartwheel straight to the top of the podium!",
+                voiceLine: "Official recount! Fiona just cartwheeled straight to the top of the scoreboard. Fiona wins!",
+              },
+            ],
+          },
+          florence: {
+            gifSrc: "/art/florence_dance_classic.gif",
+            news: "🚨 BREAKING: LIVING-ROOM BICKERING SUSPENDED — BABY FLORENCE DECLARED OFFICIAL WINNER",
+            lines: [
+              {
+                headline: "STOP BICKERING! FLORENCE WINS!",
+                subline: "She didn't even play and she's still the most mature person in the room.",
+                voiceLine: "Okay, that's enough bickering! Since nobody can behave, Baby Florence officially wins! She didn't even play!",
+              },
+              {
+                headline: "BABY FLORENCE WINS BY DEFAULT!",
+                subline: "Nobody could agree on the winner, so management handed the trophy to the baby.",
+                voiceLine: "Emergency tiebreaker! Nobody could stop arguing, so we're giving the trophy to the baby. Florence wins!",
+              },
+            ],
+          },
+        };
+
+        const cfg = copyByTarget[target];
+        const pick = cfg.lines[Math.floor(Math.random() * cfg.lines.length)];
+        this.pushNews(state, cfg.news);
         this.broadcastEphemeral({
           type: "sterling_override",
+          target,
           outfit,
+          gifSrc: cfg.gifSrc,
           headline: pick.headline,
           subline: pick.subline,
           voiceLine: pick.voiceLine,

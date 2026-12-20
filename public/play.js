@@ -295,6 +295,7 @@ function showPhoneToast(message) {
   setTimeout(() => el.remove(), 3200);
 }
 
+let selectedOverrideTarget = "sterling";
 let selectedSterlingOutfit = "";
 
 function isEndOfGamePhone() {
@@ -307,14 +308,19 @@ function isEndOfGamePhone() {
 function showSterlingOverridePhone(msg) {
   document.getElementById("sterlingOverrideOverlay")?.remove();
   haptic([60, 40, 60, 40, 120]);
+  const target = msg.target || "sterling";
   const outfit = msg.outfit === "christmas" || msg.outfit === "franny" ? msg.outfit : "classic";
   const outfitBadge =
-    outfit === "franny"
-      ? "🎀 FRANNY EDITION"
-      : outfit === "christmas"
-        ? "🎄 CHRISTMAS EDITION"
-        : "🕹️ CLASSIC EDITION";
-  const gifSrc = `/art/sterling_dance_${outfit}.gif`;
+    target === "florence"
+      ? "🍼 BABY CHAMPION"
+      : target === "frances"
+        ? "🎀 ALWAYS PINK"
+        : outfit === "franny"
+          ? "🎀 FRANNY EDITION"
+          : outfit === "christmas"
+            ? "🎄 CHRISTMAS EDITION"
+            : "🕹️ CLASSIC EDITION";
+  const gifSrc = msg.gifSrc || `/art/${target}_dance_${outfit}.gif`;
   const overlay = document.createElement("div");
   overlay.id = "sterlingOverrideOverlay";
   overlay.className = "sterling-override-overlay phone-mode";
@@ -322,9 +328,9 @@ function showSterlingOverridePhone(msg) {
     <div class="sterling-override-card ${outfit}">
       <div class="sterling-siren-bar pixel-font">🚨 RESULTS OVERTURNED 🚨</div>
       <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
-      <div class="sterling-override-sub">${esc(msg.subline || "Sterling was complaining again, so management awarded him 1st Place.")}</div>
+      <div class="sterling-override-sub">${esc(msg.subline || "Management has officially overturned the results.")}</div>
       <div class="sterling-dance-frame">
-        <img class="pixel-img sterling-dance-gif" src="${gifSrc}" alt="Sterling Victory Dance" />
+        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" />
         <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
       </div>
       <button id="btnDismissSterlingPhone" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">👑 Fine, Continue</button>
@@ -341,39 +347,74 @@ function appendAndrewSterlingOverride(me) {
   if (!selectedSterlingOutfit) {
     selectedSterlingOutfit = state?.christmasMode ? "christmas" : state?.pinkMode ? "franny" : "classic";
   }
+
+  const targets = [
+    { id: "sterling", label: "🎭 Sterling", cta: "😤 STERLING'S COMPLAINING — FINE, HE WINS!", multiOutfit: true },
+    { id: "londynn", label: "🎸 Londynn", cta: "🎸 EXECUTIVE OVERRIDE — LONDYNN WINS!", multiOutfit: true },
+    { id: "frances", label: "🎀 Franny", cta: "🎀 ROYAL DECREE — FRANNY WINS!", multiOutfit: false, note: "🎀 Always in Pink Princess mode!" },
+    { id: "fiona", label: "🕷️ Fiona", cta: "🕷️ SPOOKY UPSET — FIONA WINS!", multiOutfit: true },
+    { id: "florence", label: "🍼 Florence", cta: "🍼 STOP BICKERING — BABY FLORENCE WINS!", multiOutfit: false, note: "🍼 Baby Florence doesn't play — instant tiebreaker!" },
+  ];
+
   const panel = document.createElement("div");
   panel.className = "arcade-panel sterling-secret-panel";
-  panel.innerHTML = `
-    <div class="pixel-font" style="font-size:0.62rem; color:#fca5a5; letter-spacing:0.04em; margin-bottom:8px;">
-      🚨 SECRET OVERRIDE • ANDREW ONLY
-    </div>
-    <div style="font-size:0.86rem; color:#e2e8f0; margin-bottom:8px;">
-      Sterling throwing a fit? Pick his victory dance outfit:
-    </div>
-    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:10px;">
-      <button type="button" data-sterling-outfit="classic" class="btn btn-sm ${selectedSterlingOutfit === "classic" ? "btn-green" : "btn-ghost"}">🕹️ Classic</button>
-      <button type="button" data-sterling-outfit="christmas" class="btn btn-sm ${selectedSterlingOutfit === "christmas" ? "btn-gold" : "btn-ghost"}">🎄 Xmas</button>
-      <button type="button" data-sterling-outfit="franny" class="btn btn-sm ${selectedSterlingOutfit === "franny" ? "btn-pink" : "btn-ghost"}">🎀 Franny</button>
-    </div>
-    <button type="button" id="btnTriggerSterlingOverride" class="btn btn-pink btn-lg" style="width:100%; font-size:0.82rem; border-color:#fde047;">
-      😤 STERLING'S COMPLAINING — FINE, HE WINS!
-    </button>
-  `;
-  app.appendChild(panel);
-  panel.querySelectorAll("[data-sterling-outfit]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      selectedSterlingOutfit = btn.dataset.sterlingOutfit;
-      panel.querySelectorAll("[data-sterling-outfit]").forEach((b) => {
-        const val = b.dataset.sterlingOutfit;
-        const active = val === selectedSterlingOutfit;
-        b.className = `btn btn-sm ${active ? (val === "franny" ? "btn-pink" : val === "christmas" ? "btn-gold" : "btn-green") : "btn-ghost"}`;
+
+  const renderPanelInner = () => {
+    const cur = targets.find((t) => t.id === selectedOverrideTarget) || targets[0];
+    panel.innerHTML = `
+      <div class="pixel-font" style="font-size:0.62rem; color:#fca5a5; letter-spacing:0.04em; margin-bottom:8px;">
+        🚨 SECRET WINNER OVERRIDE • ANDREW ONLY
+      </div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:10px;">
+        ${targets
+          .map(
+            (t) => `
+          <button type="button" data-override-target="${t.id}" class="btn btn-sm ${
+            selectedOverrideTarget === t.id ? "btn-gold" : "btn-ghost"
+          }">${t.label}</button>`
+          )
+          .join("")}
+      </div>
+      ${
+        cur.multiOutfit
+          ? `
+        <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:6px;">Pick victory dance outfit:</div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:10px;">
+          <button type="button" data-sterling-outfit="classic" class="btn btn-sm ${selectedSterlingOutfit === "classic" ? "btn-green" : "btn-ghost"}">🕹️ Classic</button>
+          <button type="button" data-sterling-outfit="christmas" class="btn btn-sm ${selectedSterlingOutfit === "christmas" ? "btn-gold" : "btn-ghost"}">🎄 Xmas</button>
+          <button type="button" data-sterling-outfit="franny" class="btn btn-sm ${selectedSterlingOutfit === "franny" ? "btn-pink" : "btn-ghost"}">🎀 Franny</button>
+        </div>`
+          : `<div style="font-size:0.8rem; color:#fbcfe8; margin-bottom:10px;">${cur.note}</div>`
+      }
+      <button type="button" id="btnTriggerSterlingOverride" class="btn btn-pink btn-lg" style="width:100%; font-size:0.8rem; border-color:#fde047;">
+        ${cur.cta}
+      </button>
+    `;
+
+    panel.querySelectorAll("[data-override-target]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedOverrideTarget = btn.dataset.overrideTarget;
+        renderPanelInner();
       });
     });
-  });
-  panel.querySelector("#btnTriggerSterlingOverride")?.addEventListener("click", () => {
-    haptic([35, 30, 50]);
-    send({ type: "sterling_override", outfit: selectedSterlingOutfit || "classic" });
-  });
+    panel.querySelectorAll("[data-sterling-outfit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedSterlingOutfit = btn.dataset.sterlingOutfit;
+        renderPanelInner();
+      });
+    });
+    panel.querySelector("#btnTriggerSterlingOverride")?.addEventListener("click", () => {
+      haptic([35, 30, 50]);
+      send({
+        type: "sterling_override",
+        target: selectedOverrideTarget,
+        outfit: selectedOverrideTarget === "frances" ? "franny" : selectedOverrideTarget === "florence" ? "classic" : selectedSterlingOutfit || "classic",
+      });
+    });
+  };
+
+  renderPanelInner();
+  app.appendChild(panel);
 }
 
 function showCarlPhoneAmbush(fromName) {

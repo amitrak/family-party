@@ -549,14 +549,19 @@ const CARL_POPUPS = {
 
 function triggerSterlingOverrideOverlay(msg) {
   document.getElementById("sterlingOverrideOverlay")?.remove();
+  const target = msg.target || "sterling";
   const outfit = msg.outfit === "christmas" || msg.outfit === "franny" ? msg.outfit : "classic";
   const outfitBadge =
-    outfit === "franny"
-      ? "🎀 FRANNY PRINCESS EDITION"
-      : outfit === "christmas"
-        ? "🎄 CHRISTMAS EDITION"
-        : "🕹️ CLASSIC EDITION";
-  const gifSrc = `/art/sterling_dance_${outfit}.gif`;
+    target === "florence"
+      ? "🍼 BABY CHAMPION EDITION"
+      : target === "frances"
+        ? "🎀 ALWAYS PINK EDITION"
+        : outfit === "franny"
+          ? "🎀 FRANNY PRINCESS EDITION"
+          : outfit === "christmas"
+            ? "🎄 CHRISTMAS EDITION"
+            : "🕹️ CLASSIC EDITION";
+  const gifSrc = msg.gifSrc || `/art/${target}_dance_${outfit}.gif`;
   const overlay = document.createElement("div");
   overlay.id = "sterlingOverrideOverlay";
   overlay.className = "sterling-override-overlay";
@@ -564,9 +569,9 @@ function triggerSterlingOverrideOverlay(msg) {
     <div class="sterling-override-card ${outfit}">
       <div class="sterling-siren-bar pixel-font">🚨 OFFICIAL RESULTS OVERTURNED 🚨</div>
       <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
-      <div class="sterling-override-sub">${esc(msg.subline || "Sterling was complaining again, so management awarded him 1st Place.")}</div>
+      <div class="sterling-override-sub">${esc(msg.subline || "Management has officially overturned the results.")}</div>
       <div class="sterling-dance-frame">
-        <img class="pixel-img sterling-dance-gif" src="${gifSrc}" alt="Sterling Victory Dance" />
+        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" />
         <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
       </div>
       <div style="display:flex; justify-content:center; gap:12px; margin-top:12px; flex-wrap:wrap;">
@@ -577,7 +582,7 @@ function triggerSterlingOverrideOverlay(msg) {
   document.body.appendChild(overlay);
   arcadeAudio.play("slam");
   setTimeout(() => arcadeAudio.play("victory"), 320);
-  launchConfetti("sterling");
+  launchConfetti(target);
   if (msg.voiceLine) {
     setTimeout(() => arcadeAudio.speak(msg.voiceLine), 450);
   }
