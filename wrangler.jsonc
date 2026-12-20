@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mitrak-family-party",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-19",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/ws/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PARTY_ROOM",
+        "class_name": "PartyRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PartyRoom"]
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "party.mitrak.org",
+      "custom_domain": true
+    },
+    {
+      "pattern": "mitrak.org/caption-carl*",
+      "zone_name": "mitrak.org"
+    },
+    {
+      "pattern": "www.mitrak.org/caption-carl*",
+      "zone_name": "mitrak.org"
+    }
+  ],
+  "vars": {
+    "GEMINI_TTS_MODEL": "gemini-2.5-flash-preview-tts",
+    "GEMINI_TTS_VOICE": "Puck"
+  }
+}

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mitrak &amp; Loconte Family Game Night Yearbook</title>
+  <meta name="description" content="Highlights, drawings, Telephone Pictionary chains, Caption Carl roasts & trophies from Family Game Night!" />
+  <meta property="og:title" content="📸 Mitrak & Loconte Family Game Night Yearbook" />
+  <meta property="og:description" content="Check out tonight's drawings, hilarious Telephone chains, top Carl captions & awards!" />
+  <meta property="og:image" content="https://party.mitrak.org/art/trophy.jpg" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #090d16 100%) fixed;
+      color: #f8fafc;
+      font-family: "Fredoka", system-ui, -apple-system, sans-serif;
+    }
+    .pixel-font { font-family: "Press Start 2P", monospace; line-height: 1.45; }
+    .shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .hero {
+      background: rgba(30, 41, 59, 0.86);
+      border: 4px solid #facc15;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 3px solid rgba(255,255,255,0.28);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-decoration: none;
+      color: #0f172a;
+      background: #facc15;
+      touch-action: manipulation;
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .section-title {
+      color: #facc15;
+      font-size: 0.95rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 3px solid rgba(148, 163, 184, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.35);
+    }
+    .card.winner { border-color: #facc15; }
+    .art-img {
+      width: 100%;
+      border-radius: 10px;
+      background: #fefce8;
+      display: block;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #0f172a;
+      width: fit-content;
+    }
+    .muted { color: #cbd5e1; font-size: 0.88rem; }
+    .award-card {
+      text-align: center;
+      align-items: center;
+      border-color: #facc15;
+    }
+    .award-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 3px solid #facc15;
+    }
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .empty {
+      background: rgba(30, 41, 59, 0.7);
+      border: 3px dashed rgba(148, 163, 184, 0.4);
+      border-radius: 18px;
+      padding: 40px 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="root">
+    <div class="empty">
+      <div style="font-size:2.4rem;">📸</div>
+      <div class="pixel-font" style="color:#facc15; font-size:0.85rem; margin-top:10px;">LOADING FAMILY YEARBOOK...</div>
+    </div>
+  </main>
+  <script>
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    async function load() {
+      const root = document.getElementById("root");
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "";
+      const apiUrl = id ? `/api/yearbook?id=${encodeURIComponent(id)}` : "/api/yearbook";
+
+      let session = null;
+      try {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        session = data.session || null;
+      } catch {}
+
+      if (!session) {
+        root.innerHTML = `
+          <div class="empty">
+            <div style="font-size:3rem;">📸</div>
+            <div class="pixel-font" style="color:#facc15; font-size:0.9rem; margin:12px 0;">NO YEARBOOK MEMORIES YET!</div>
+            <p class="muted">Play a round of Napkin Pitch, Family Worlds, Telephone Pictionary, or Caption Carl on party.mitrak.org and your family's drawings &amp; awards will appear right here!</p>
+            <a class="btn" href="/" style="margin-top:12px;">🕹️ Back to Party Game</a>
+          </div>
+        `;
+        return;
+      }
+
+      const dateStr = new Date(session.createdAt || Date.now()).toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+
+      const awardsHtml = session.awards?.length
+        ? `
+          <section>
+            <h2 class="pixel-font section-title">🏆 FAMILY AWARDS</h2>
+            <div class="grid">
+              ${session.awards
+                .map(
+                  (a) => `
+                <div class="card award-card">
+                  <div style="font-size:2rem;">${esc(a.emoji)}</div>
+                  <div class="pixel-font" style="font-size:0.65rem; color:#facc15;">${esc(a.title)}</div>
+                  ${a.winnerAvatar ? `<img class="award-avatar" src="${esc(a.winnerAvatar)}" alt="${esc(a.winnerName)}" />` : ""}
+                  <div style="font-size:1.15rem; font-weight:800;">${esc(a.winnerName)}</div>
+                  <div class="muted">${esc(a.subtitle)}</div>
+                  <div style="color:#4ade80; font-size:0.8rem; font-weight:700;">${esc(a.statLabel)}</div>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </section>
+        `
+        : "";
+
+      const drawingsHtml = session.drawings?.length
+        ? `
+          <section>
+            <h2 class="pixel-font section-title">🖍️ MASTERPIECE GALLERY (${session.drawings.length})</h2>
+            <div class="grid">
+              ${session.drawings
+                .map(
+                  (d) => `
+                <div class="card ${d.isWinner ? "winner" : ""}">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span class="muted" style="font-weight:700;">${esc(d.worldName || "Napkin Pitch")}</span>
+                    ${d.isWinner ? `<span class="badge">👑 WINNER</span>` : ""}
+                  </div>
+                  <img class="art-img" src="${esc(d.imageData)}" alt="${esc(d.title)}" />
+                  <div style="font-size:1.1rem; font-weight:800; color:#fff;">"${esc(d.title)}"</div>
+                  ${d.tagline ? `<div style="font-style:italic; color:#fde047; font-size:0.9rem;">"${esc(d.tagline)}"</div>` : ""}
+                  <div class="muted">By <strong>${esc(d.author)}</strong> • ${esc(d.prompt)}</div>
+                  <a class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem; margin-top:auto;" href="${esc(d.imageData)}" download="${esc((d.title || "drawing").replace(/[^a-z0-9]+/gi, "_"))}.jpg">⬇️ Save Image</a>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </section>
+        `
+        : "";
+
+      const telephoneHtml = session.telephones?.length
+        ? `
+          <section>
+            <h2 class="pixel-font section-title">📞 TELEPHONE PICTIONARY CHAINS (${session.telephones.length})</h2>
+            <div class="chain-grid">
+              ${session.telephones
+                .map(
+                  (t) => `
+                <div class="card">
+                  <div class="muted">✍️ <strong>${esc(t.owner)}</strong> wrote:</div>
+                  <div style="font-weight:800; color:#38bdf8; font-size:1.05rem;">"${esc(t.prompt)}"</div>
+                  <img class="art-img" src="${esc(t.drawing)}" alt="Telephone drawing" />
+                  <div class="muted">🖍️ Drawn by <strong>${esc(t.drawer)}</strong> → 🤔 <strong>${esc(t.guesser)}</strong> guessed:</div>
+                  <div style="font-weight:800; color:#facc15; font-size:1.05rem;">"${esc(t.guess)}"</div>
+                  <a class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem; margin-top:auto;" href="${esc(t.drawing)}" download="telephone_${esc((t.drawer || "art").replace(/[^a-z0-9]+/gi, "_"))}.jpg">⬇️ Save Doodle</a>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </section>
+        `
+        : "";
+
+      const captionsHtml = session.captions?.length
+        ? `
+          <section>
+            <h2 class="pixel-font section-title">🖼️ BEST CAPTION CARL ROASTS (${session.captions.length})</h2>
+            <div class="grid">
+              ${session.captions
+                .map(
+                  (c) => `
+                <div class="card winner">
+                  <img class="art-img" src="${esc(c.sceneImage)}" alt="${esc(c.sceneTitle)}" />
+                  <div style="font-size:1.1rem; font-weight:800; color:#fff;">"${esc(c.text)}"</div>
+                  <div class="muted">— <strong>${esc(c.author)}</strong> ${c.points ? `(+${c.points} pts)` : ""}</div>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </section>
+        `
+        : "";
+
+      const shareUrl = `${window.location.origin}/yearbook?id=${encodeURIComponent(session.id)}`;
+      root.innerHTML = `
+        <header class="hero">
+          <div>
+            <div class="pixel-font" style="color:#facc15; font-size:clamp(0.85rem, 2.5vw, 1.25rem);">
+              📸 FAMILY GAME NIGHT YEARBOOK
+            </div>
+            <div class="muted" style="margin-top:6px;">
+              Room <strong>${esc(session.roomCode)}</strong> • ${esc(dateStr)} • ${session.drawings?.length || 0} Drawings • ${session.telephones?.length || 0} Chains • ${session.captions?.length || 0} Carl Roasts
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn" id="btnShare">📤 Share Link</button>
+            <a class="btn btn-ghost" href="/">🕹️ Play Again</a>
+          </div>
+        </header>
+        ${awardsHtml}
+        ${drawingsHtml}
+        ${telephoneHtml}
+        ${captionsHtml}
+      `;
+
+      document.getElementById("btnShare")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "Family Game Night Yearbook", url: shareUrl });
+            return;
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          btn.textContent = "✅ Link Copied!";
+          setTimeout(() => (btn.textContent = "📤 Share Link"), 2200);
+        } catch {
+          prompt("Copy this link to share:", shareUrl);
+        }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

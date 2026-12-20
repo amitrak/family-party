@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1e120a" />
+    <title>Caption Carl — The Official Hemet Archive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #1a110b;
+        --panel: #2b1a10;
+        --card: #382215;
+        --gold: #facc15;
+        --orange: #f97316;
+        --red: #ef4444;
+        --green: #4ade80;
+        --text: #fffbeb;
+        --dim: #fed7aa;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        touch-action: manipulation;
+        font-family: "Fredoka", system-ui, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 15% 10%, rgba(249, 115, 22, 0.25), transparent 45%),
+          radial-gradient(circle at 85% 90%, rgba(239, 68, 68, 0.22), transparent 45%),
+          linear-gradient(170deg, #1a110b 0%, #2a180d 55%, #190d0a 100%);
+      }
+      .pixel { font-family: "Press Start 2P", monospace; line-height: 1.4; }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 20px 16px 60px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 12px 22px;
+        background: rgba(43, 26, 16, 0.94);
+        border: 4px solid var(--gold);
+        border-radius: 18px;
+        box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
+        margin-bottom: 20px;
+        overflow: hidden;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .brand img {
+        width: 112px;
+        height: 112px;
+        margin-bottom: -16px;
+        margin-top: -6px;
+        display: block;
+        border: 0;
+        border-radius: 0;
+        object-fit: contain;
+        object-position: bottom center;
+        background: transparent;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: clamp(1rem, 2.4vw, 1.45rem);
+        color: var(--gold);
+        text-shadow: 0 3px 0 #7c2d12;
+      }
+      .sub { color: var(--dim); font-size: 0.95rem; margin-top: 4px; }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: 0.95rem;
+        padding: 10px 16px;
+        border-radius: 12px;
+        border: 3px solid rgba(255, 255, 255, 0.22);
+        background: #431407;
+        color: #fff;
+        cursor: pointer;
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+        transition: transform 0.08s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn:active { transform: translateY(3px); }
+      .btn-gold {
+        background: linear-gradient(180deg, #facc15, #eab308);
+        color: #291509;
+        border-color: #fef08a;
+      }
+      .btn-orange {
+        background: linear-gradient(180deg, #f97316, #ea580c);
+        color: #fff;
+      }
+      .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 20px;
+      }
+      .scene-card {
+        background: rgba(43, 26, 16, 0.95);
+        border: 3px solid #9a3412;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+      }
+      .scene-card.featured {
+        border: 0;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      }
+      .scene-img-wrap {
+        position: relative;
+        background: #0c0a09;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+      }
+      .scene-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .scene-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+      .scene-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--gold);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .scene-hint {
+        font-size: 0.88rem;
+        color: var(--dim);
+      }
+      .cap-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .cap-row {
+        background: rgba(26, 17, 11, 0.72);
+        border: 2px solid rgba(250, 204, 21, 0.22);
+        border-radius: 12px;
+        padding: 9px 11px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .cap-text {
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: #fff;
+        line-height: 1.28;
+      }
+      .cap-meta {
+        font-size: 0.76rem;
+        color: var(--dim);
+        margin-top: 2px;
+      }
+      .vote-btn {
+        flex-shrink: 0;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 2px solid rgba(250, 204, 21, 0.45);
+        background: rgba(250, 204, 21, 0.12);
+        color: var(--gold);
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .vote-btn.voted {
+        background: #16a34a;
+        border-color: #86efac;
+        color: #fff;
+      }
+      .add-form {
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 2px dashed rgba(255, 255, 255, 0.14);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .inp {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: 2px solid rgba(250, 204, 21, 0.35);
+        background: #1a110b;
+        color: #fff;
+        font-family: "Fredoka", sans-serif;
+        font-size: 16px;
+        outline: none;
+      }
+      .inp:focus { border-color: var(--gold); }
+      .inp-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+      }
+      .top-banner {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 780px;
+        margin: 0 auto;
+      }
+      .top-item {
+        background: rgba(43, 26, 16, 0.95);
+        border: 3px solid var(--gold);
+        border-radius: 16px;
+        padding: 14px;
+        display: grid;
+        grid-template-columns: 160px 1fr auto;
+        gap: 14px;
+        align-items: center;
+      }
+      @media (max-width: 640px) {
+        .top-item { grid-template-columns: 1fr; }
+        header { padding: 10px 14px; gap: 10px; }
+        .brand img { width: 82px; height: 82px; margin-bottom: -14px; }
+        #globalName { width: 130px !important; }
+      }
+      .top-item img {
+        width: 100%;
+        border-radius: 10px;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+      .empty-note {
+        font-size: 0.85rem;
+        color: rgba(254, 215, 170, 0.65);
+        font-style: italic;
+        padding: 4px 2px;
+      }
+      .badge-game {
+        display: inline-block;
+        font-size: 0.66rem;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(74, 222, 128, 0.18);
+        border: 1px solid #4ade80;
+        color: #86efac;
+        margin-left: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <img id="carlLogo" alt="Crazy Carl" />
+          <div>
+            <h1 class="pixel">CAPTION CARL</h1>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input
+            id="globalName"
+            class="inp"
+            style="width:170px;"
+            maxlength="24"
+            placeholder="Your name..."
+          />
+          <a class="btn btn-orange btn-sm" href="https://party.mitrak.org">🕹️ Play Party Game</a>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="btn btn-gold" id="tabSingle">🎬 Spotlight</button>
+          <button class="btn" id="tabAll">🖼️ All Scenes</button>
+          <button class="btn" id="tabTop">🏆 Top Captions</button>
+        </div>
+      </div>
+
+      <main id="content"></main>
+    </div>
+
+    <script>
+      // Works seamlessly on BOTH mitrak.org/caption-carl AND party.mitrak.org/caption-carl
+      const ASSET_ORIGIN =
+        window.location.hostname === "party.mitrak.org" || window.location.hostname === "localhost"
+          ? window.location.origin
+          : "https://party.mitrak.org";
+
+      document.getElementById("carlLogo").src = `${ASSET_ORIGIN}/avatars/carl_sold.png`;
+
+      const NAME_KEY = "caption_carl_author_name";
+      const VOTED_KEY = "caption_carl_voted_ids";
+      const globalNameInput = document.getElementById("globalName");
+      globalNameInput.value = localStorage.getItem(NAME_KEY) || "";
+      globalNameInput.addEventListener("input", () => {
+        localStorage.setItem(NAME_KEY, globalNameInput.value.trim());
+      });
+
+      let votedIds = new Set(JSON.parse(localStorage.getItem(VOTED_KEY) || "[]"));
+      let scenes = [];
+      let captionsByScene = {};
+      let activeTab = "single"; // "single" | "all" | "top"
+      let currentSceneId = new URLSearchParams(window.location.search).get("scene") || null;
+
+      function setSceneUrl(id) {
+        const u = new URL(window.location.href);
+        if (id) u.searchParams.set("scene", id);
+        else u.searchParams.delete("scene");
+        window.history.replaceState({}, "", u.toString());
+      }
+
+      function esc(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function saveVoted() {
+        localStorage.setItem(VOTED_KEY, JSON.stringify(Array.from(votedIds)));
+      }
+
+      async function loadData() {
+        const res = await fetch(`${ASSET_ORIGIN}/api/caption-carl`);
+        const data = await res.json();
+        scenes = data.scenes || [];
+        captionsByScene = data.captions || {};
+        if (!currentSceneId || !scenes.some((s) => s.id === currentSceneId)) {
+          currentSceneId = scenes.length ? scenes[0].id : null;
+        }
+        render();
+      }
+
+      async function submitCaption(sceneId, textInput, btn) {
+        const text = textInput.value.trim();
+        if (!text) return;
+        const author = globalNameInput.value.trim() || "Anonymous";
+        btn.disabled = true;
+        try {
+          const res = await fetch(`${ASSET_ORIGIN}/api/caption-carl/submit`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sceneId, text, author }),
+          });
+          const data = await res.json();
+          if (data.ok && data.entry) {
+            if (!captionsByScene[sceneId]) captionsByScene[sceneId] = [];
+            if (!captionsByScene[sceneId].some((c) => c.id === data.entry.id)) {
+              captionsByScene[sceneId].unshift(data.entry);
+            }
+            textInput.value = "";
+            render();
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function voteCaption(sceneId, captionId) {
+        if (votedIds.has(captionId)) return;
+        votedIds.add(captionId);
+        saveVoted();
+        const list = captionsByScene[sceneId] || [];
+        const item = list.find((c) => c.id === captionId);
+        if (item) item.votes += 1;
+        render();
+        await fetch(`${ASSET_ORIGIN}/api/caption-carl/vote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sceneId, captionId }),
+        });
+      }
+
+      function renderSceneCard(scene, featured = false) {
+        const list = [...(captionsByScene[scene.id] || [])].sort(
+          (a, b) => b.votes - a.votes || b.createdAt - a.createdAt
+        );
+        return `
+          <article class="scene-card ${featured ? "featured" : ""}" data-scene-card="${scene.id}">
+            <div class="scene-img-wrap" ${!featured ? `data-open-scene="${scene.id}" style="cursor:pointer;"` : ""}>
+              <img src="${ASSET_ORIGIN}${esc(scene.image)}" alt="Caption Carl" ${featured ? "" : `loading="lazy"`} />
+            </div>
+            <div class="scene-body">
+              ${
+                list.length
+                  ? `<div class="cap-list">
+                      ${list
+                        .map((c) => {
+                          const hasVoted = votedIds.has(c.id);
+                          return `
+                            <div class="cap-row">
+                              <div>
+                                <div class="cap-text">"${esc(c.text)}"</div>
+                                <div class="cap-meta">— ${esc(c.author)}</div>
+                              </div>
+                              <button class="vote-btn ${hasVoted ? "voted" : ""}" data-vote-scene="${scene.id}" data-vote-id="${c.id}">
+                                👍 ${c.votes}
+                              </button>
+                            </div>
+                          `;
+                        })
+                        .join("")}
+                    </div>`
+                  : ""
+              }
+              <form class="add-form" data-add-form="${scene.id}" style="${list.length ? "" : "border-top:0; padding-top:0;"}">
+                <div class="inp-row">
+                  <input class="inp" maxlength="140" placeholder="Add a caption..." required />
+                  <button class="btn btn-gold btn-sm" type="submit">Post</button>
+                </div>
+              </form>
+            </div>
+          </article>
+        `;
+      }
+
+      function render() {
+        const allCaps = Object.values(captionsByScene).flat();
+
+        document.getElementById("tabSingle").className = `btn ${activeTab === "single" ? "btn-gold" : ""}`;
+        document.getElementById("tabAll").className = `btn ${activeTab === "all" ? "btn-gold" : ""}`;
+        document.getElementById("tabTop").className = `btn ${activeTab === "top" ? "btn-gold" : ""}`;
+
+        const content = document.getElementById("content");
+
+        if (activeTab === "top") {
+          const ranked = allCaps
+            .map((c) => ({ ...c, scene: scenes.find((s) => s.id === c.sceneId) }))
+            .filter((c) => c.scene)
+            .sort((a, b) => b.votes - a.votes || b.createdAt - a.createdAt)
+            .slice(0, 30);
+          content.innerHTML = ranked.length
+            ? `<div class="top-banner">
+                ${ranked
+                  .map((c, idx) => {
+                    const hasVoted = votedIds.has(c.id);
+                    return `
+                      <div class="top-item">
+                        <img src="${ASSET_ORIGIN}${esc(c.scene.image)}" alt="${esc(c.scene.title)}" data-open-scene="${c.sceneId}" style="cursor:pointer;" />
+                        <div>
+                          <div style="font-size:0.78rem; color:var(--gold); font-weight:700; cursor:pointer;" data-open-scene="${c.sceneId}">#${idx + 1} • ${esc(c.scene.title)}</div>
+                          <div style="font-size:1.15rem; font-weight:700; margin:4px 0;">"${esc(c.text)}"</div>
+                          <div class="cap-meta">— ${esc(c.author)} ${c.fromGame ? `<span class="badge-game">LIVE GAME</span>` : ""}</div>
+                        </div>
+                        <button class="vote-btn ${hasVoted ? "voted" : ""}" data-vote-scene="${c.sceneId}" data-vote-id="${c.id}">
+                          👍 ${c.votes}
+                        </button>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>`
+            : `<div style="text-align:center; padding:50px 20px; color:var(--dim);">No captions yet! Switch to <strong>Spotlight</strong> and drop the first one!</div>`;
+        } else if (activeTab === "single") {
+          const idx = Math.max(0, scenes.findIndex((s) => s.id === currentSceneId));
+          const sc = scenes[idx];
+          if (sc) setSceneUrl(sc.id);
+          content.innerHTML = sc
+            ? `<div style="max-width:980px; margin:0 auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="btnPrevScene">◀ Prev</button>
+                  <div style="color:var(--dim); font-weight:700; font-size:0.9rem;">Scene ${idx + 1} of ${scenes.length}</div>
+                  <div style="display:flex; gap:8px;">
+                    <button class="btn btn-gold btn-sm" id="btnRandScene">🎲 Random</button>
+                    <button class="btn btn-sm" id="btnNextScene">Next ▶</button>
+                  </div>
+                </div>
+                ${renderSceneCard(sc, true)}
+              </div>`
+            : "";
+          document.getElementById("btnPrevScene")?.addEventListener("click", () => {
+            currentSceneId = scenes[(idx - 1 + scenes.length) % scenes.length].id;
+            render();
+          });
+          document.getElementById("btnNextScene")?.addEventListener("click", () => {
+            currentSceneId = scenes[(idx + 1) % scenes.length].id;
+            render();
+          });
+          document.getElementById("btnRandScene")?.addEventListener("click", () => {
+            if (scenes.length > 1) {
+              const others = scenes.filter((s) => s.id !== currentSceneId);
+              currentSceneId = others[Math.floor(Math.random() * others.length)].id;
+              render();
+            }
+          });
+        } else {
+          content.innerHTML = `<div class="grid">${scenes.map((s) => renderSceneCard(s)).join("")}</div>`;
+        }
+
+        content.querySelectorAll("[data-open-scene]").forEach((el) => {
+          el.addEventListener("click", () => {
+            currentSceneId = el.dataset.openScene;
+            activeTab = "single";
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+        content.querySelectorAll("[data-vote-id]").forEach((btn) => {
+          btn.addEventListener("click", () =>
+            voteCaption(btn.dataset.voteScene, btn.dataset.voteId)
+          );
+        });
+        content.querySelectorAll("[data-add-form]").forEach((form) => {
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const inp = form.querySelector("input");
+            const btn = form.querySelector("button[type=submit]");
+            submitCaption(form.dataset.addForm, inp, btn);
+          });
+        });
+      }
+
+      document.getElementById("tabSingle").addEventListener("click", () => {
+        activeTab = "single";
+        render();
+      });
+      document.getElementById("tabAll").addEventListener("click", () => {
+        activeTab = "all";
+        setSceneUrl(null);
+        render();
+      });
+      document.getElementById("tabTop").addEventListener("click", () => {
+        activeTab = "top";
+        setSceneUrl(null);
+        render();
+      });
+
+      // Keyboard left/right arrows & touch swipe for effortless browsing in Spotlight mode
+      document.addEventListener("keydown", (e) => {
+        if (activeTab !== "single" || !scenes.length) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        const idx = Math.max(0, scenes.findIndex((s) => s.id === currentSceneId));
+        if (e.key === "ArrowLeft") {
+          currentSceneId = scenes[(idx - 1 + scenes.length) % scenes.length].id;
+          render();
+        } else if (e.key === "ArrowRight") {
+          currentSceneId = scenes[(idx + 1) % scenes.length].id;
+          render();
+        }
+      });
+
+      let touchStartX = null;
+      document.addEventListener("touchstart", (e) => {
+        if (activeTab === "single") touchStartX = e.touches[0]?.clientX ?? null;
+      }, { passive: true });
+      document.addEventListener("touchend", (e) => {
+        if (activeTab !== "single" || touchStartX === null || !scenes.length) return;
+        const endX = e.changedTouches[0]?.clientX ?? touchStartX;
+        const dx = endX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) < 55) return;
+        const idx = Math.max(0, scenes.findIndex((s) => s.id === currentSceneId));
+        currentSceneId = scenes[(idx + (dx < 0 ? 1 : -1) + scenes.length) % scenes.length].id;
+        render();
+      }, { passive: true });
+
+      loadData();
+    </script>
+  </body>
+</html>

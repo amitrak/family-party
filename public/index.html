@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0a1f" />
+    <title>Mitrak Family Party Arcade — TV Host</title>
+    <meta name="description" content="16-bit Jackbox-style family party arcade — Caption Carl, Family Fibbage, Hot Take Showdown, Telephone Pictionary, Tattoo Parlor & more!" />
+    <meta property="og:title" content="🕹️ Mitrak Family Party Arcade" />
+    <meta property="og:description" content="Scan the QR code on your phone to join the live 16-bit family party game!" />
+    <meta property="og:image" content="https://party.mitrak.org/art/trophy.jpg" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      (function () {
+        var p = new URLSearchParams(window.location.search);
+        if (p.has("host") || p.has("demo") || p.has("room")) return;
+        var isPhone =
+          /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry/i.test(navigator.userAgent) ||
+          (window.innerWidth > 0 && window.innerWidth < 768);
+        if (isPhone) {
+          window.location.replace("/play");
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="app" class="tv-shell">
+      <div style="text-align:center; padding:80px 20px;">
+        <div class="pixel-font" style="color:var(--neon-gold); font-size:1.2rem;">
+          LOADING PARTY ARCADE...
+        </div>
+      </div>
+    </div>
+    <script src="https://www.youtube.com/iframe_api" async></script>
+    <script type="module" src="/host.js"></script>
+  </body>
+</html>
