@@ -766,6 +766,7 @@ function connectSocket() {
       state = msg.state;
       roster = msg.roster || roster;
       if (msg.worlds) worlds = msg.worlds;
+      arcadeAudio.setVoiceStyle(state.pinkMode ? "franny" : "british");
 
       if (state.lastEvent && state.lastEvent.id !== lastEventId) {
         lastEventId = state.lastEvent.id;
@@ -3513,6 +3514,7 @@ function render() {
   // Apply Franny Pink Mode / Christmas Mode design layers across BOTH html & body (zero 1-frame flash!)
   const isPink = Boolean(state.pinkMode);
   const isXmas = Boolean(state.christmasMode);
+  arcadeAudio.setVoiceStyle(isPink ? "franny" : "british");
   document.documentElement.classList.toggle("franny-pink-mode", isPink);
   document.documentElement.classList.toggle("christmas-theme-mode", isXmas);
   document.body.classList.toggle("franny-pink-mode", isPink);

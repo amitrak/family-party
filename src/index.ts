@@ -158,7 +158,7 @@ export default {
         return Response.json({ fallback: true, reason: "no_api_key" });
       }
       try {
-        const body = (await request.json()) as { text?: string };
+        const body = (await request.json()) as { text?: string; style?: string };
         // Clean emojis, underscores, and odd punctuation so TTS sounds natural and never robotic
         const cleanText = String(body.text || "")
           .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
@@ -170,13 +170,22 @@ export default {
           return Response.json({ fallback: true, reason: "empty" });
         }
 
+        const style = body.style === "franny" ? "franny" : "british";
         const model = env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
-        const voiceName = env.GEMINI_TTS_VOICE || "Puck";
+        const voiceName = style === "franny" ? env.GEMINI_TTS_VOICE || "Puck" : "Charon";
+        const voiceDirection =
+          style === "franny"
+            ? "Speak naturally like a warm, witty, charismatic living-room party game host — conversational, playful, and genuinely fun, never stiff or robotic. Say ONLY the exact line below:"
+            : "Speak in a warm, sophisticated, charming British male accent (refined Received Pronunciation, like a witty British television game show host) — articulate, poised, dryly humorous, and effortlessly entertaining, never stiff or robotic. Say ONLY the exact line below:";
 
         // Check Cloudflare Edge Cache first so reused phrases cost 0 API calls & play instantly!
+        const cacheKeyStr =
+          style === "franny"
+            ? `v2:${model}:${voiceName}:${cleanText.toLowerCase()}`
+            : `v3:${style}:${model}:${voiceName}:${cleanText.toLowerCase()}`;
         const hashBuf = await crypto.subtle.digest(
           "SHA-256",
-          new TextEncoder().encode(`v2:${model}:${voiceName}:${cleanText.toLowerCase()}`)
+          new TextEncoder().encode(cacheKeyStr)
         );
         const hashHex = Array.from(new Uint8Array(hashBuf))
           .map((b) => b.toString(16).padStart(2, "0"))
@@ -200,7 +209,7 @@ export default {
               {
                 parts: [
                   {
-                    text: `Speak naturally like a warm, witty, charismatic living-room party game host — conversational, playful, and genuinely fun, never stiff or robotic. Say ONLY the exact line below:\n\n${cleanText}`,
+                    text: `${voiceDirection}\n\n${cleanText}`,
                   },
                 ],
               },

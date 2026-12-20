@@ -19,6 +19,11 @@ class ArcadeAudio {
     this.speakSeq = 0;
     this.speakAbort = null;
     this.lastRxSfxAt = 0;
+    this.voiceStyle = "british";
+  }
+
+  setVoiceStyle(style) {
+    this.voiceStyle = style === "franny" ? "franny" : "british";
   }
 
   stopVoice() {
@@ -579,29 +584,31 @@ class ArcadeAudio {
 
   prefetch(text) {
     if (this.muted || !this.voiceEnabled || !text) return Promise.resolve("");
-    if (this.audioCache.has(text)) return Promise.resolve(this.audioCache.get(text));
-    if (this.pendingPrefetches.has(text)) return this.pendingPrefetches.get(text);
+    const style = this.voiceStyle || "british";
+    const cacheKey = `${style}:${text}`;
+    if (this.audioCache.has(cacheKey)) return Promise.resolve(this.audioCache.get(cacheKey));
+    if (this.pendingPrefetches.has(cacheKey)) return this.pendingPrefetches.get(cacheKey);
 
     const p = fetch("/api/speak", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, style }),
     })
       .then(async (res) => {
         const contentType = res.headers.get("content-type") || "";
         if (res.ok && contentType.startsWith("audio/")) {
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
-          this.cacheAudioUrl(text, url);
+          this.cacheAudioUrl(cacheKey, url);
           return url;
         }
         return "";
       })
       .catch(() => "")
       .finally(() => {
-        this.pendingPrefetches.delete(text);
+        this.pendingPrefetches.delete(cacheKey);
       });
-    this.pendingPrefetches.set(text, p);
+    this.pendingPrefetches.set(cacheKey, p);
     return p;
   }
 
@@ -610,6 +617,8 @@ class ArcadeAudio {
     if (this.muted || !this.voiceEnabled || !text) return;
 
     const mySeq = this.speakSeq;
+    const style = this.voiceStyle || "british";
+    const cacheKey = `${style}:${text}`;
 
     const playVoiceAudio = (url) => {
       const audio = new Audio(url);
@@ -627,14 +636,14 @@ class ArcadeAudio {
     };
 
     // Try cached Gemini audio first
-    if (this.audioCache.has(text)) {
-      playVoiceAudio(this.audioCache.get(text));
+    if (this.audioCache.has(cacheKey)) {
+      playVoiceAudio(this.audioCache.get(cacheKey));
       return;
     }
 
     // If a prefetch for this exact line is already in flight, await it cleanly with zero duplicate API calls!
-    if (this.pendingPrefetches.has(text)) {
-      const url = await this.pendingPrefetches.get(text);
+    if (this.pendingPrefetches.has(cacheKey)) {
+      const url = await this.pendingPrefetches.get(cacheKey);
       if (mySeq !== this.speakSeq) return;
       if (url) {
         playVoiceAudio(url);
@@ -649,7 +658,7 @@ class ArcadeAudio {
       const res = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, style }),
         signal: controller.signal,
       });
       if (mySeq !== this.speakSeq) return;
@@ -658,7 +667,7 @@ class ArcadeAudio {
         const blob = await res.blob();
         if (mySeq !== this.speakSeq) return;
         const url = URL.createObjectURL(blob);
-        this.cacheAudioUrl(text, url);
+        this.cacheAudioUrl(cacheKey, url);
         playVoiceAudio(url);
         return;
       }
