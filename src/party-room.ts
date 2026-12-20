@@ -850,6 +850,24 @@ export class PartyRoom extends DurableObject<{
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
 
+    // Jackbox-style guard: if a player tries to join/refresh into a room with NO active TV host,
+    // immediately tell their phone the room is closed so they never get trapped in a stale room!
+    if (role === "player") {
+      const hasActiveHost = this.ctx.getWebSockets().some((s) => {
+        const m = s.deserializeAttachment() as SocketMeta | null;
+        return m?.role === "host";
+      });
+      if (!hasActiveHost) {
+        this.ctx.acceptWebSocket(server);
+        server.serializeAttachment({ role: "player" } as SocketMeta);
+        try {
+          server.send(JSON.stringify({ type: "room_closed", roomCode: this.state!.roomCode }));
+          server.close(1000, "No active TV host");
+        } catch {}
+        return new Response(null, { status: 101, webSocket: client });
+      }
+    }
+
     const meta: SocketMeta = { role, playerId };
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(meta);

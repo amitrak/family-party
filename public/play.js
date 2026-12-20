@@ -180,6 +180,15 @@ function renderRoomEntry() {
   const joinNow = () => {
     const val = input.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     if (!val) return;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    if (ws) {
+      const old = ws;
+      ws = null;
+      try { old.close(); } catch {}
+    }
+    state = null;
+    currentViewKey = "";
     roomCode = val;
     window.history.replaceState({}, "", `/play?room=${val}`);
     connectSocket();
@@ -188,6 +197,32 @@ function renderRoomEntry() {
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") joinNow();
   });
+}
+
+function leaveCurrentRoom(toastMsg = "", notifyServer = false) {
+  if (notifyServer && ws && ws.readyState === WebSocket.OPEN) {
+    try { ws.send(JSON.stringify({ type: "leave_character" })); } catch {}
+  }
+  if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  if (phoneSpoilerTimer) { clearTimeout(phoneSpoilerTimer); phoneSpoilerTimer = null; }
+  clearNapkinTimers();
+  clearPhoneAutoSubmit();
+  phoneSpoilerKey = "";
+  phoneSpoilerUnlocked = true;
+  if (ws) {
+    const old = ws;
+    ws = null;
+    try { old.close(); } catch {}
+  }
+  document.getElementById("reconnectPill")?.remove();
+  document.getElementById("sterlingOverrideOverlay")?.remove();
+  state = null;
+  roomCode = "";
+  currentViewKey = "";
+  window.history.replaceState({}, "", "/play");
+  renderRoomEntry();
+  if (toastMsg) showPhoneToast(toastMsg);
 }
 
 function connectSocket() {
@@ -227,19 +262,12 @@ function connectSocket() {
     }
     if (msg.type === "room_reset") {
       // Host started a fresh room — cleanly log out & drop straight to the Room Code entry screen (no stale reconnect!)
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      const old = ws;
-      ws = null;
-      try { old?.close(); } catch {}
-      document.getElementById("reconnectPill")?.remove();
-      document.getElementById("sterlingOverrideOverlay")?.remove();
-      state = null;
-      roomCode = "";
-      currentViewKey = "";
-      window.history.replaceState({}, "", "/play");
-      renderRoomEntry();
-      showPhoneToast("🔄 New room started! Scan the new QR code or enter the new room code.");
+      leaveCurrentRoom("🔄 New room started! Scan the new QR code or enter the new room code.");
+      return;
+    }
+    if (msg.type === "room_closed") {
+      // Old/expired room with no active TV host — bounce cleanly back to Room Code entry!
+      leaveCurrentRoom(`📺 Room ${msg.roomCode || ""} ended or not found — enter the code on the TV!`);
       return;
     }
     if (msg.type === "carl_attack" && msg.targetPlayerId === playerId) {
@@ -260,8 +288,8 @@ function connectSocket() {
   };
 
   sock.onclose = () => {
-    if (ws !== sock) return;
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (ws !== sock || !roomCode) return;
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (!document.getElementById("reconnectPill")) {
       const pill = document.createElement("div");
       pill.id = "reconnectPill";
@@ -3500,24 +3528,7 @@ function render() {
 // Bulletproof delegated handler so VIP can ALWAYS exit, advance, change room, react, or sick Carl at any moment
 app.addEventListener("click", (e) => {
   if (e.target.closest?.("#btnChangeRoom")) {
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    if (phoneSpoilerTimer) {
-      clearTimeout(phoneSpoilerTimer);
-      phoneSpoilerTimer = null;
-    }
-    phoneSpoilerKey = "";
-    phoneSpoilerUnlocked = true;
-    if (ws) {
-      const old = ws;
-      ws = null;
-      try { old.close(); } catch {}
-    }
-    state = null;
-    roomCode = "";
-    currentViewKey = "";
-    window.history.replaceState({}, "", "/play");
-    renderRoomEntry();
+    leaveCurrentRoom("", true);
     return;
   }
   if (e.target.closest?.("[data-vip-home]")) {

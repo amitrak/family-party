@@ -4428,4 +4428,12 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Jackbox-style: when the TV refreshes or closes, cleanly close the old room so phones bounce to Room Code entry
+window.addEventListener("pagehide", () => {
+  const keep = new URLSearchParams(window.location.search).get("keep") === "1";
+  if (!keep && ws && ws.readyState === WebSocket.OPEN) {
+    try { ws.send(JSON.stringify({ type: "reset_room" })); } catch {}
+  }
+});
+
 initRoom();
