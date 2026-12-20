@@ -2920,19 +2920,30 @@ function renderCaption() {
   const useTwoCol = capEntries.length >= 4;
 
   return `
-    <section class="arcade-panel stage-card">
-      <div style="display:flex; align-items:center; justify-content:space-between; width:100%; max-width:1180px; flex-wrap:wrap; gap:10px;">
-        <span class="pixel-font" style="color:var(--neon-gold); font-size:0.8rem;">
-          🖼️ CAPTION CARL (${cp.roundIndex + 1}/${cp.totalRounds}) — ${esc(scene?.title || "")}
+    <section class="arcade-panel stage-card caption-stage-card">
+      <div class="caption-topbar">
+        <span class="pixel-font caption-round-tag">
+          🖼️ CAPTION CARL ${cp.roundIndex + 1}/${cp.totalRounds}
         </span>
-        ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span id="cpStatusBadge" class="pixel-font" style="color:${freshReveal ? "var(--neon-gold)" : "#4ade80"}; font-size:0.85rem;">${freshReveal ? "TALLYING VOTES..." : "CAPTION WINNER!"}</span>`}
+        <div class="caption-topbar-right">
+          ${!isReveal ? `<div id="countdownPill" class="timer-pill caption-timer">⏱ ${secs}s</div>` : `<span id="cpStatusBadge" class="pixel-font" style="color:${freshReveal ? "var(--neon-gold)" : "#4ade80"}; font-size:0.85rem;">${freshReveal ? "TALLYING VOTES..." : "CAPTION WINNER!"}</span>`}
+          <button class="btn btn-gold" id="btnCaptionNext" style="padding:10px 18px; font-size:0.9rem;">
+            ${cp.phase === "write" ? "Start Voting ▶" : isVote ? "Reveal Winner ▶" : cp.roundIndex + 1 < cp.totalRounds ? "Next Carl ▶" : "Scoreboard 🏆"}
+          </button>
+        </div>
       </div>
 
       ${
         cp.phase === "write"
           ? `
-        ${scene ? `<img class="pixel-img" src="${esc(scene.image)}" alt="${esc(scene.title)}" style="width:min(580px, 92%); max-height:52vh; object-fit:contain; border-radius:16px; border:4px solid var(--neon-gold); box-shadow:0 10px 28px rgba(0,0,0,0.55);" />` : ""}
-        <div style="font-size:1.2rem; color:var(--text-dim);">${esc(scene?.hint || "Roast Carl with your funniest caption on your phone!")}</div>
+        <div class="caption-write-stage">
+          ${scene ? `<img class="pixel-img caption-hero-img" src="${esc(scene.image)}" alt="${esc(scene.title)}" />` : ""}
+        </div>
+        <div class="player-status-strip caption-compact-strip">
+          ${players
+            .map((p) => renderAvatarChip(p, Boolean(cp.captions[p.id]), ""))
+            .join("")}
+        </div>
       `
           : `
         <div class="caption-tv-stage">
@@ -2969,27 +2980,6 @@ function renderCaption() {
         </div>
       `
       }
-
-      ${
-        !isReveal
-          ? `${isVote ? renderLaughMeter() : ""}
-             <div class="player-status-strip">
-              ${players
-                .map((p) =>
-                  renderAvatarChip(
-                    p,
-                    cp.phase === "write" ? Boolean(cp.captions[p.id]) : isVote ? Boolean(cp.votes[p.id]) : true,
-                    ""
-                  )
-                )
-                .join("")}
-            </div>`
-          : ""
-      }
-
-      <button class="btn btn-gold btn-lg" id="btnCaptionNext">
-        ${cp.phase === "write" ? "Start Voting ▶" : isVote ? "Reveal Winner ▶" : cp.roundIndex + 1 < cp.totalRounds ? "Next Carl ▶" : "Final Scoreboard 🏆"}
-      </button>
     </section>
   `;
 }
