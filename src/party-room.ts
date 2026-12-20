@@ -1446,6 +1446,53 @@ export class PartyRoom extends DurableObject<{
         return;
       }
 
+      case "reset_room": {
+        // Host clicked New Room / Reset — force-disconnect every player cleanly so phones drop back to room entry
+        await this.ctx.storage.deleteAlarm().catch(() => {});
+        for (const s of this.ctx.getWebSockets()) {
+          const m = s.deserializeAttachment() as SocketMeta | null;
+          if (m?.role === "player") {
+            try {
+              s.send(JSON.stringify({ type: "room_reset" }));
+              s.close(1000, "Room reset");
+            } catch {}
+          }
+        }
+        state.mode = "lobby";
+        state.players = {};
+        state.playlistIndex = 0;
+        state.gamesPlayed = 0;
+        state.prevLeaderId = undefined;
+        state.rivalryCallout = "";
+        state.comebackBanner = "";
+        this.resetRoundPowerups(state);
+        this.emit("room_reset");
+        await this.persist();
+        this.broadcast();
+        return;
+      }
+
+      case "kick_player": {
+        const targetId = String(msg.targetPlayerId || "");
+        if (targetId && state.players[targetId]) {
+          delete state.players[targetId];
+          for (const s of this.ctx.getWebSockets()) {
+            const m = s.deserializeAttachment() as SocketMeta | null;
+            if (m?.role === "player" && m.playerId === targetId) {
+              try {
+                s.send(JSON.stringify({ type: "room_reset" }));
+                s.close(1000, "Kicked");
+              } catch {}
+            }
+          }
+          this.ensureVip(state);
+          this.emit("player_left");
+          await this.persist();
+          this.broadcast();
+        }
+        return;
+      }
+
       case "reset_scores": {
         for (const p of Object.values(state.players)) {
           p.score = 0;
@@ -2503,7 +2550,13 @@ export class PartyRoom extends DurableObject<{
 
       const state = await this.ensureState();
       if (state.players[meta.playerId]) {
-        state.players[meta.playerId].connected = false;
+        if (state.mode === "lobby") {
+          // Jackbox-style: if a player closes their phone in the lobby, remove them cleanly so no ghost stays!
+          delete state.players[meta.playerId];
+        } else {
+          state.players[meta.playerId].connected = false;
+        }
+        this.ensureVip(state);
         this.emit("player_presence");
         this.broadcast();
         await this.persist();
@@ -2636,20 +2689,26 @@ export class PartyRoom extends DurableObject<{
 
   private ensureVip(state: RoomState): void {
     const humans = Object.values(state.players).filter((p) => !p.id.startsWith("bot_"));
-    // Bots are never VIP when humans exist
+    // Bots are never VIP
     for (const p of Object.values(state.players)) {
       if (p.id.startsWith("bot_")) p.isVip = false;
     }
     if (humans.length === 0) return;
+    // Only actively connected humans should hold VIP whenever any human is connected!
+    const connectedHumans = humans.filter((p) => p.connected);
+    const eligible = connectedHumans.length > 0 ? connectedHumans : humans;
     // Rule: Whenever Andrew is playing, Andrew is ALWAYS the sole VIP!
-    const andrew = humans.find((p) => p.characterId === "andrew");
+    const andrew = eligible.find((p) => p.characterId === "andrew");
     if (andrew) {
       for (const p of humans) p.isVip = p.id === andrew.id;
       return;
     }
-    // Otherwise keep an existing human VIP, or promote the first human
-    if (!humans.some((p) => p.isVip)) {
-      humans[0].isVip = true;
+    // Clear VIP from any disconnected player if a connected human is available
+    for (const p of humans) {
+      if (!eligible.includes(p)) p.isVip = false;
+    }
+    if (!eligible.some((p) => p.isVip)) {
+      eligible[0].isVip = true;
     }
   }
 

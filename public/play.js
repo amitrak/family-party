@@ -226,6 +226,19 @@ function connectSocket() {
       return;
     }
     if (msg.type === "room_reset") {
+      // Host started a fresh room — cleanly log out & drop straight to the Room Code entry screen (no stale reconnect!)
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      const old = ws;
+      ws = null;
+      try { old?.close(); } catch {}
+      document.getElementById("reconnectPill")?.remove();
+      document.getElementById("sterlingOverrideOverlay")?.remove();
+      state = null;
+      roomCode = "";
+      currentViewKey = "";
+      window.history.replaceState({}, "", "/play");
+      renderRoomEntry();
       showPhoneToast("🔄 New room started! Scan the new QR code or enter the new room code.");
       return;
     }

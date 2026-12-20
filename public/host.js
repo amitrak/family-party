@@ -689,12 +689,16 @@ let isFreshSession = false;
 
 async function initRoom() {
   const params = new URLSearchParams(window.location.search);
-  let code = (params.get("room") || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const keepExisting = params.get("keep") === "1";
+  const prevCode = (params.get("room") || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  let code = keepExisting ? prevCode : "";
 
   if (!code) {
+    // Jackbox-style: opening or refreshing the TV host screen ALWAYS creates a brand-new empty room!
     isFreshSession = true;
     try {
-      const res = await fetch("/api/room/new");
+      const qs = prevCode ? `?exclude=${encodeURIComponent(prevCode)}` : "";
+      const res = await fetch(`/api/room/new${qs}`, { cache: "no-store" });
       const data = await res.json();
       code = data.roomCode;
     } catch {
@@ -3613,6 +3617,8 @@ function render() {
 
   document.getElementById("btnNewRoom")?.addEventListener("click", async () => {
     arcadeAudio.play("blip");
+    // Tell all phones in the old room that the host reset the room so they drop cleanly to room entry!
+    send({ type: "reset_room" });
     let nextCode = "";
     try {
       const res = await fetch(`/api/room/new?exclude=${encodeURIComponent(roomCode)}`, { cache: "no-store" });
