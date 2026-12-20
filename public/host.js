@@ -500,8 +500,12 @@ function mountYouTubeClip(q, autoplay = true) {
         onReady: (ev) => {
           if (!autoplay) return;
           try {
+            if (!arcadeAudio.muted) {
+              ev.target.unMute();
+              ev.target.setVolume(100);
+            }
             ev.target.playVideo();
-            // If browser blocked unmuted autoplay (no prior TV click), kick in muted + show unmute pill
+            // Only fall back to muted autoplay if browser actually blocked playback after buffering window
             setTimeout(() => {
               try {
                 const st = ev.target.getPlayerState();
@@ -512,7 +516,7 @@ function mountYouTubeClip(q, autoplay = true) {
                   if (btn) btn.style.display = "inline-flex";
                 }
               } catch {}
-            }, 900);
+            }, 2200);
           } catch {}
         },
       },
