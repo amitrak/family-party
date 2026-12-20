@@ -567,6 +567,7 @@ function triggerSterlingOverrideOverlay(msg) {
                 : "🕹️ CLASSIC EDITION";
   const gifSrc = msg.gifSrc || `/art/${target}_dance_${outfit}.gif`;
   const fbImg = msg.fallbackImg || `/avatars/${target}.jpg`;
+  const danceCls = msg.useFallbackDance ? "pixel-img sterling-dance-gif fallback-dance" : "pixel-img sterling-dance-gif";
   const isWomp = msg.sfx === "sad" || target === "ryan";
   const overlay = document.createElement("div");
   overlay.id = "sterlingOverrideOverlay";
@@ -577,7 +578,7 @@ function triggerSterlingOverrideOverlay(msg) {
       <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
       <div class="sterling-override-sub">${esc(msg.subline || "Management has officially overturned the results.")}</div>
       <div class="sterling-dance-frame">
-        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" onerror="if(this.dataset.fb)return;this.dataset.fb='1';this.classList.add('fallback-dance');this.src='${esc(fbImg)}';" />
+        <img class="${danceCls}" src="${esc(gifSrc)}" alt="Victory Dance" onerror="if(this.dataset.fb)return;this.dataset.fb='1';this.classList.add('fallback-dance');this.src='${esc(fbImg)}';" />
         <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
       </div>
       <div style="display:flex; justify-content:center; gap:12px; margin-top:12px; flex-wrap:wrap;">
@@ -587,18 +588,18 @@ function triggerSterlingOverrideOverlay(msg) {
   `;
   document.body.appendChild(overlay);
   if (isWomp) {
-    // Classic womp-womp trombone for Ryan!
-    arcadeAudio.playReaction("💀");
-    setTimeout(() => arcadeAudio.play("sad"), 520);
+    // Classic unthrottled 4-note womp-womp trombone for Ryan!
+    arcadeAudio.play("womp");
   } else {
     arcadeAudio.play("slam");
     setTimeout(() => arcadeAudio.play("victory"), 320);
     launchConfetti(target);
   }
   if (msg.voiceLine) {
-    setTimeout(() => arcadeAudio.speak(msg.voiceLine), isWomp ? 750 : 450);
+    setTimeout(() => arcadeAudio.speak(msg.voiceLine), isWomp ? 900 : 450);
   }
   overlay.querySelector("#btnDismissSterling")?.addEventListener("click", () => {
+    arcadeAudio.stopVoice();
     arcadeAudio.play("blip");
     overlay.remove();
   });
@@ -794,6 +795,7 @@ function connectSocket() {
         if (!nonInterrupting.has(state.lastEvent.type)) {
           arcadeAudio.stopVoice();
           document.getElementById("carlIntrusionBanner")?.remove();
+          document.getElementById("sterlingOverrideOverlay")?.remove();
         }
         // Defer voice/sfx on choreographed dramatic reveals so the announcer NEVER spoils the drumroll!
         const choreoDeferred = new Set([

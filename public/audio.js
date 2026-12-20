@@ -180,6 +180,13 @@ class ArcadeAudio {
         this.note(293.66, 0.15, 0.14, "sawtooth", 0.09);
         this.note(261.63, 0.3, 0.32, "sawtooth", 0.1);
         break;
+      case "womp":
+        // Classic 4-note sad trombone "womp womp womp womppp" (unthrottled!)
+        this.note(311.13, 0, 0.18, "sawtooth", 0.12);
+        this.note(293.66, 0.2, 0.18, "sawtooth", 0.12);
+        this.note(277.18, 0.4, 0.18, "sawtooth", 0.12);
+        this.note(261.63, 0.6, 0.55, "sawtooth", 0.13);
+        break;
       case "boss":
         // Classic 16-bit SNES Bowser / Final Boss ominous riff
         this.note(130.81, 0, 0.14, "sawtooth", 0.16);

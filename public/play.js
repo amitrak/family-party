@@ -326,6 +326,7 @@ function showSterlingOverridePhone(msg) {
                 : "🕹️ CLASSIC EDITION";
   const gifSrc = msg.gifSrc || `/art/${target}_dance_${outfit}.gif`;
   const fbImg = msg.fallbackImg || `/avatars/${target}.jpg`;
+  const danceCls = msg.useFallbackDance ? "pixel-img sterling-dance-gif fallback-dance" : "pixel-img sterling-dance-gif";
   const overlay = document.createElement("div");
   overlay.id = "sterlingOverrideOverlay";
   overlay.className = "sterling-override-overlay phone-mode";
@@ -335,7 +336,7 @@ function showSterlingOverridePhone(msg) {
       <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
       <div class="sterling-override-sub">${esc(msg.subline || "Management has officially overturned the results.")}</div>
       <div class="sterling-dance-frame">
-        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" onerror="if(this.dataset.fb)return;this.dataset.fb='1';this.classList.add('fallback-dance');this.src='${esc(fbImg)}';" />
+        <img class="${danceCls}" src="${esc(gifSrc)}" alt="Victory Dance" onerror="if(this.dataset.fb)return;this.dataset.fb='1';this.classList.add('fallback-dance');this.src='${esc(fbImg)}';" />
         <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
       </div>
       <button id="btnDismissSterlingPhone" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">👑 Fine, Continue</button>
@@ -348,6 +349,7 @@ function showSterlingOverridePhone(msg) {
 }
 
 function appendAndrewSterlingOverride(me) {
+  document.querySelector(".sterling-secret-panel")?.remove();
   if (!me || me.characterId !== "andrew" || !isEndOfGamePhone()) return;
   if (!selectedSterlingOutfit) {
     selectedSterlingOutfit = state?.christmasMode ? "christmas" : state?.pinkMode ? "franny" : "classic";
@@ -578,6 +580,7 @@ function renderIfNeeded() {
 
   const nextKey = computeViewKey();
   if (nextKey === currentViewKey) return;
+  document.getElementById("sterlingOverrideOverlay")?.remove();
   currentViewKey = nextKey;
   render();
 }

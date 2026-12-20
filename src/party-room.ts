@@ -1135,6 +1135,7 @@ export class PartyRoom extends DurableObject<{
           {
             gifSrc: string;
             fallbackImg: string;
+            useFallbackDance?: boolean;
             sfx?: "victory" | "sad";
             news: string;
             lines: Array<{ headline: string; subline: string; voiceLine: string }>;
@@ -1231,8 +1232,9 @@ export class PartyRoom extends DurableObject<{
             ],
           },
           andrew: {
-            gifSrc: "/art/andrew_dance_christmas.gif",
+            gifSrc: "/avatars/andrew_christmas.jpg",
             fallbackImg: "/avatars/andrew_christmas.jpg",
+            useFallbackDance: true,
             news: "🚨 DEVELOPER ABUSE OF POWER: ANDREW RIGGED HIS OWN GAME AND DECLARED HIMSELF WINNER",
             lines: [
               {
@@ -1248,8 +1250,9 @@ export class PartyRoom extends DurableObject<{
             ],
           },
           gaby: {
-            gifSrc: "/art/gaby_dance_christmas.gif",
+            gifSrc: "/avatars/gaby_christmas.jpg",
             fallbackImg: "/avatars/gaby_christmas.jpg",
+            useFallbackDance: true,
             news: "🚨 HAPPY WIFE, HAPPY LIFE: GABY OFFICIALLY CROWNED UNDISPUTED CHAMPION",
             lines: [
               {
@@ -1265,8 +1268,9 @@ export class PartyRoom extends DurableObject<{
             ],
           },
           courtney: {
-            gifSrc: "/art/courtney_dance_christmas.gif",
+            gifSrc: "/avatars/courtney_christmas.jpg",
             fallbackImg: "/avatars/courtney_christmas.jpg",
+            useFallbackDance: true,
             news: "🚨 HOUSE RULES: COURTNEY'S HOUSE, COURTNEY'S TROPHY — OFFICIAL CHAMPION",
             lines: [
               {
@@ -1299,8 +1303,9 @@ export class PartyRoom extends DurableObject<{
             ],
           },
           allen: {
-            gifSrc: "/art/allen_dance_franny.gif",
+            gifSrc: "/avatars/allen_pink.jpg",
             fallbackImg: "/avatars/allen_pink.jpg",
+            useFallbackDance: true,
             news: "🚨 BREAKING: PRINCESS ALLEN TAKES 1ST PLACE IN A SPARKLY PINK GOWN",
             lines: [
               {
@@ -1316,8 +1321,9 @@ export class PartyRoom extends DurableObject<{
             ],
           },
           ryan: {
-            gifSrc: "/art/ryan_dance_classic.gif",
+            gifSrc: "/avatars/ryan.jpg",
             fallbackImg: "/avatars/ryan.jpg",
+            useFallbackDance: true,
             sfx: "sad",
             news: "🚨 PETTY OVERRIDE: COURTNEY ANNOYED ANDREW, SO RYAN WINS (EVEN THOUGH HE'S NOT HERE)",
             lines: [
@@ -1344,6 +1350,7 @@ export class PartyRoom extends DurableObject<{
           outfit,
           gifSrc: cfg.gifSrc,
           fallbackImg: cfg.fallbackImg,
+          useFallbackDance: Boolean(cfg.useFallbackDance),
           sfx: cfg.sfx || "victory",
           headline: pick.headline,
           subline: pick.subline,
