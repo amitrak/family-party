@@ -400,6 +400,72 @@ interface SocketMeta {
   playerId?: string;
 }
 
+const KID_CHAR_IDS = new Set(["sterling", "londynn", "frances", "florence", "fiona"]);
+
+const KID_PROFANITY_QUIPS = [
+  "Come on, little one! Keep it clean — Grandma G-Jo is watching! 👀",
+  "Whoa there, little one! Wash that keyboard out with soap! 🧼",
+  "Easy, kiddo! Santa just added a footnote to your file! 🎅",
+  "Come on, little one! That language gets your Switch taken away! 🎮",
+  "Nice try, kiddo! Keep it family-friendly before Uncle Andrew tells your mom! 🚫",
+  "Whoa, little one! Not in this living room — try a cleaner joke! 😇",
+];
+
+// Word-boundary + obfuscated bad-word patterns for kids (avoids false positives on class/grass/duck/button/etc.)
+const KID_BAD_WORD_PATTERNS: RegExp[] = [
+  /\bf[\W_]*[u\*@]+[\W_]*c[\W_]*k/i,
+  /\bf[\W_]*c[\W_]*k\b/i,
+  /\bs[\W_]*h[\W_]*[i1!l\*]+[\W_]*t\b/i,
+  /\bb[\W_]*[i1!\*]+[\W_]*t[\W_]*c[\W_]*h/i,
+  /\ba[\W_]*s[\W_]*s[\W_]*h[\W_]*[o0\*]+[\W_]*l[\W_]*e/i,
+  /\b(dumb|jack|smart|fat|kick|kiss)ass\b/i,
+  /\bass\b/i,
+  /\bc[\W_]*u[\W_]*n[\W_]*t/i,
+  /\bd[\W_]*[i1!\*]+[\W_]*c[\W_]*k\b/i,
+  /\bc[\W_]*[o0\*]+[\W_]*c[\W_]*k\b/i,
+  /\bp[\W_]*u[\W_]*s[\W_]*s[\W_]*y\b/i,
+  /\bw[\W_]*h[\W_]*[o0\*]+[\W_]*r[\W_]*e\b/i,
+  /\bs[\W_]*l[\W_]*u[\W_]*t\b/i,
+  /\bb[\W_]*a[\W_]*s[\W_]*t[\W_]*a[\W_]*r[\W_]*d/i,
+  /\bd[\W_]*a[\W_]*m[\W_]*n\b/i,
+  /\bp[\W_]*[i1!\*]+[\W_]*s[\W_]*s\b/i,
+  /\bm[\W_]*f[\W_]*e[\W_]*r\b/i,
+  /\bstfu\b/i,
+  /\bwtf\b/i,
+  /\blmfao\b/i,
+  /\bn[\W_]*[i1!\*]+[\W_]*g[\W_]*g/i,
+  /\bf[\W_]*a[\W_]*g[\W_]*g?[\W_]*[o0\*]*[\W_]*t\b/i,
+  /\br[\W_]*e[\W_]*t[\W_]*a[\W_]*r[\W_]*d/i,
+  /\bp[\W_]*[o0\*]+[\W_]*r[\W_]*n\b/i,
+  /\bs[\W_]*e[\W_]*x\b/i,
+  /\bb[\W_]*[o0\*]+[\W_]*[o0\*]+[\W_]*b[\W_]*s?\b/i,
+  /\bt[\W_]*[i1!\*]+[\W_]*t[\W_]*s\b/i,
+  /\bp[\W_]*e[\W_]*n[\W_]*[i1!\*]+[\W_]*s\b/i,
+  /\bv[\W_]*a[\W_]*g[\W_]*[i1!\*]+[\W_]*n[\W_]*a\b/i,
+];
+
+function checkKidLanguageBlock(player: Player | undefined, ...texts: string[]): string | null {
+  if (!player || !KID_CHAR_IDS.has(player.characterId)) return null;
+  const combined = texts
+    .join(" ")
+    .toLowerCase()
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/@/g, "a")
+    .replace(/4/g, "a")
+    .replace(/3/g, "e")
+    .replace(/1/g, "i")
+    .replace(/0/g, "o")
+    .replace(/\$/g, "s")
+    .replace(/5/g, "s")
+    .replace(/7/g, "t");
+  for (const re of KID_BAD_WORD_PATTERNS) {
+    if (re.test(combined)) {
+      return KID_PROFANITY_QUIPS[Math.floor(Math.random() * KID_PROFANITY_QUIPS.length)];
+    }
+  }
+  return null;
+}
+
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -1593,6 +1659,7 @@ export class PartyRoom extends DurableObject<{
         if (rawImg.length > 180_000) return;
         const title = String(msg.title || "").trim().slice(0, 48);
         const tagline = String(msg.tagline || "").trim().slice(0, 80);
+        if (checkKidLanguageBlock(state.players[playerId], title, tagline)) return;
         this.napkinDrafts[playerId] = { title, tagline, imageData: rawImg };
         return;
       }
@@ -1604,6 +1671,11 @@ export class PartyRoom extends DurableObject<{
 
         const title = String(msg.title || "Mystery Invention").trim().slice(0, 48) || "Mystery Invention";
         const tagline = String(msg.tagline || "").trim().slice(0, 80);
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], title, tagline);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
         const rawImg = String(msg.imageData || "");
         if (rawImg.length > 180_000) {
           ws.send(JSON.stringify({ type: "error", message: "Drawing was too large — please tap Submit again!" }));
@@ -1787,6 +1859,11 @@ export class PartyRoom extends DurableObject<{
         const matchupId = String(msg.matchupId || "");
         const text = String(msg.text || "").trim().slice(0, 72);
         if (!state.players[playerId] || !text) return;
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], text);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
 
         const m = state.blankout.matchups.find((x) => x.id === matchupId);
         if (!m || !m.playerIds.includes(playerId)) return;
@@ -2121,6 +2198,11 @@ export class PartyRoom extends DurableObject<{
         const text = String(msg.text || "").trim().slice(0, 68);
         const chain = state.telephone.chains.find((c) => c.ownerId === playerId);
         if (!chain || !text) return;
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], text);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
         chain.prompt = text;
         const activeIds = this.activePlayerIds(state);
         const allWritten = state.telephone.chains
@@ -2168,6 +2250,11 @@ export class PartyRoom extends DurableObject<{
         const guess = String(msg.text || "").trim().slice(0, 68);
         const chain = state.telephone.chains.find((c) => c.guesserId === playerId);
         if (!chain || !guess) return;
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], guess);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
         chain.guess = guess;
         const activeIds = this.activePlayerIds(state);
         const allGuessed = state.telephone.chains
@@ -2237,6 +2324,11 @@ export class PartyRoom extends DurableObject<{
         const playerId = String(msg.playerId || meta.playerId || "");
         const text = String(msg.text || "").trim().slice(0, 90);
         if (!state.players[playerId] || !text) return;
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], text);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
         state.caption.captions[playerId] = text;
         const activeIds = this.activePlayerIds(state);
         if (activeIds.every((id) => Boolean(state.caption!.captions[id]))) {
@@ -2306,6 +2398,11 @@ export class PartyRoom extends DurableObject<{
         const playerId = String(msg.playerId || meta.playerId || "");
         const rawText = String(msg.text || "").trim().slice(0, 56);
         if (!state.players[playerId] || !rawText) return;
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], rawText);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
         const q = state.fibbage.questions[state.fibbage.roundIndex];
         const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
         if (q && norm(rawText) === norm(q.truth)) {
@@ -2388,6 +2485,11 @@ export class PartyRoom extends DurableObject<{
         const t2 = String(msg.truth2 || "").trim().slice(0, 80);
         const lie = String(msg.lie || "").trim().slice(0, 80);
         if (!t1 || !t2 || !lie) return;
+        const kidBlock = checkKidLanguageBlock(state.players[playerId], t1, t2, lie);
+        if (kidBlock) {
+          ws.send(JSON.stringify({ type: "error", message: kidBlock }));
+          return;
+        }
         await this.beginTwoTruthsVoting(state, t1, t2, lie);
         return;
       }

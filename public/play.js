@@ -265,6 +265,7 @@ function connectSocket() {
       return;
     }
     if (msg.type === "error") {
+      phoneSubmitLock = false;
       showPhoneToast(msg.message);
       return;
     }
@@ -1048,6 +1049,7 @@ let napkinAutoSubmitTimer = null;
 let napkinCountdownInterval = null;
 let napkinDraftDebounce = null;
 let phoneAutoSubmitTimer = null;
+let phoneSubmitLock = false;
 
 function clearNapkinTimers() {
   if (napkinAutoSubmitTimer) { clearTimeout(napkinAutoSubmitTimer); napkinAutoSubmitTimer = null; }
@@ -1177,12 +1179,11 @@ function renderPhoneNapkin(me) {
     document.getElementById("invTitle")?.addEventListener("input", scheduleDraftSave);
     document.getElementById("invTagline")?.addEventListener("input", scheduleDraftSave);
 
-    let submitted = false;
     const submitNapkinNow = (isAuto = false) => {
-      if (submitted) return;
+      if (phoneSubmitLock) return;
       const canvas = document.getElementById("napkinCanvas");
       if (!canvas) return;
-      submitted = true;
+      phoneSubmitLock = true;
       clearNapkinTimers();
       let title = document.getElementById("invTitle")?.value.trim() || "";
       const tagline = document.getElementById("invTagline")?.value.trim() || "";
@@ -1855,12 +1856,11 @@ function renderPhoneBlankout(me) {
       </div>
     `;
 
-    let blankSent = false;
     const submitBlank = (isAuto = false) => {
-      if (blankSent) return;
+      if (phoneSubmitLock) return;
       const text = document.getElementById("blankInput")?.value.trim() || "";
       if (!text) return;
-      blankSent = true;
+      phoneSubmitLock = true;
       clearPhoneAutoSubmit();
       if (!isAuto) arcadeAudio.play("lock");
       send({ type: "blankout_submit", matchupId: myMu.id, text });
@@ -2742,13 +2742,12 @@ function renderPhoneTelephone(me) {
         </div>
       `;
       const inp = document.getElementById("tpPhraseInput");
-      let phraseSent = false;
       const submitPhrase = (isAuto = false) => {
-        if (phraseSent) return;
+        if (phoneSubmitLock) return;
         let val = inp?.value.trim() || "";
         if (!val && isAuto) val = ideas[0] || "A mysterious llama";
         if (!val) return;
-        phraseSent = true;
+        phoneSubmitLock = true;
         clearPhoneAutoSubmit();
         send({ type: "telephone_write", text: val });
       };
@@ -2845,12 +2844,11 @@ function renderPhoneTelephone(me) {
           <button id="btnTpGuess" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">LOCK IN GUESS ▶</button>
         </div>
       `;
-      let guessSent = false;
       const submitGuess = () => {
-        if (guessSent) return;
+        if (phoneSubmitLock) return;
         const val = document.getElementById("tpGuessInput")?.value.trim() || "";
         if (!val) return;
-        guessSent = true;
+        phoneSubmitLock = true;
         clearPhoneAutoSubmit();
         send({ type: "telephone_guess", text: val });
       };
@@ -2943,12 +2941,11 @@ function renderPhoneCaption(me) {
         <button id="btnCpSubmit" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">SEND CARL CAPTION ▶</button>
       </div>
     `;
-    let capSent = false;
     const submitCap = () => {
-      if (capSent) return;
+      if (phoneSubmitLock) return;
       const val = document.getElementById("cpInput")?.value.trim() || "";
       if (!val) return;
-      capSent = true;
+      phoneSubmitLock = true;
       clearPhoneAutoSubmit();
       send({ type: "caption_submit", text: val });
     };
@@ -3047,12 +3044,11 @@ function renderPhoneFibbage(me) {
       inp.value = decoys[decoyIdx % decoys.length];
       decoyIdx += 1;
     });
-    let lieSent = false;
     const submitLie = () => {
-      if (lieSent) return;
+      if (phoneSubmitLock) return;
       const val = inp?.value.trim() || "";
       if (!val) return;
-      lieSent = true;
+      phoneSubmitLock = true;
       clearPhoneAutoSubmit();
       send({ type: "fibbage_lie", text: val });
     };
@@ -3162,9 +3158,8 @@ function renderPhoneTwoTruths(me) {
         document.getElementById("ttT2").value = set[1];
         document.getElementById("ttLie").value = set[2];
       });
-      let ttSent = false;
       const submitTt = (isAuto = false) => {
-        if (ttSent) return;
+        if (phoneSubmitLock) return;
         let truth1 = document.getElementById("ttT1")?.value.trim() || "";
         let truth2 = document.getElementById("ttT2")?.value.trim() || "";
         let lie = document.getElementById("ttLie")?.value.trim() || "";
@@ -3178,7 +3173,7 @@ function renderPhoneTwoTruths(me) {
           showPhoneToast("Fill in all 3 lines (or tap 🎲 Ideas)!");
           return;
         }
-        ttSent = true;
+        phoneSubmitLock = true;
         clearPhoneAutoSubmit();
         send({ type: "twotruths_submit", truth1, truth2, lie });
       };
@@ -3469,6 +3464,7 @@ function render() {
   }
 
   clearPhoneAutoSubmit();
+  phoneSubmitLock = false;
   if (state.mode !== "napkin") clearNapkinTimers();
   if (state.mode === "lobby") renderPhoneLobby(me);
   else if (state.mode === "napkin") renderPhoneNapkin(me);
