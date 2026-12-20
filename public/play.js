@@ -109,6 +109,7 @@ let activeColor = "#1e293b";
 let brushSize = 7;
 let heartbeatTimer = null;
 let reconnectTimer = null;
+let pendingSendQueue = [];
 
 // Active mini-game cleanup hook
 let miniGameCleanups = [];
@@ -208,6 +209,7 @@ function leaveCurrentRoom(toastMsg = "", notifyServer = false) {
   if (phoneSpoilerTimer) { clearTimeout(phoneSpoilerTimer); phoneSpoilerTimer = null; }
   clearNapkinTimers();
   clearPhoneAutoSubmit();
+  pendingSendQueue = [];
   phoneSpoilerKey = "";
   phoneSpoilerUnlocked = true;
   if (ws) {
@@ -241,6 +243,12 @@ function connectSocket() {
 
   sock.onopen = () => {
     document.getElementById("reconnectPill")?.remove();
+    if (pendingSendQueue.length > 0 && ws === sock && sock.readyState === WebSocket.OPEN) {
+      const toFlush = pendingSendQueue.splice(0, pendingSendQueue.length);
+      for (const item of toFlush) {
+        try { sock.send(JSON.stringify({ ...item, playerId })); } catch {}
+      }
+    }
     heartbeatTimer = setInterval(() => {
       if (ws === sock && sock.readyState === WebSocket.OPEN) {
         sock.send(JSON.stringify({ type: "ping" }));
@@ -326,7 +334,20 @@ function send(payload) {
   arcadeAudio.unlock();
   if (payload?.type !== "ping") haptic(14);
   if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ ...payload, playerId }));
+    try {
+      ws.send(JSON.stringify({ ...payload, playerId }));
+      return;
+    } catch {
+      // iOS Safari zombie socket threw on send — fall through to queue & reconnect!
+    }
+  }
+  if (payload?.type && payload.type !== "ping" && roomCode) {
+    // Queue the tap so it fires the millisecond the iPhone WebSocket reconnects!
+    pendingSendQueue = pendingSendQueue.filter((p) => p.type !== payload.type);
+    pendingSendQueue.push(payload);
+    if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+      connectSocket();
+    }
   }
 }
 
@@ -666,64 +687,7 @@ function renderPlayerHeader(me) {
 
 function renderCharacterSelect() {
   const claimedIds = new Set(Object.values(state.players).map((p) => p.characterId));
-
-  // Step 2: Style Picker after tapping a character!
-  if (pendingCharId) {
-    const char = roster.find((c) => c.id === pendingCharId);
-    if (!char || claimedIds.has(char.id)) {
-      pendingCharId = null;
-    } else {
-      const styles = [
-        { id: "standard", label: "Standard", emoji: "🕹️", src: char.avatars?.standard || char.avatar },
-        { id: "christmas", label: "Christmas", emoji: "🎄", src: char.avatars?.christmas || char.avatar },
-        { id: "franny", label: "Franny", emoji: "🎀", src: char.avatars?.franny || char.avatar },
-      ];
-      app.innerHTML = `
-        <div class="arcade-panel" style="padding:18px; text-align:center; margin-top:10px;">
-          <div class="pixel-font" style="color:var(--neon-gold); font-size:0.85rem;">
-            HI, ${esc(char.name.toUpperCase())}!
-          </div>
-          <div style="color:var(--text-dim); margin:8px 0 16px;">
-            Pick your 16-bit avatar style to lock in:
-          </div>
-
-          <div class="style-picker-grid">
-            ${styles
-              .map(
-                (s) => `
-              <button class="style-card-btn" data-pick-style="${s.id}" style="border-color:${char.color};">
-                ${avatarImgTag(s.src, char.avatar, `${char.name} ${s.label}`, "", true)}
-                <div style="font-size:1.25rem; line-height:1;">${s.emoji}</div>
-                <div style="font-weight:700; font-size:0.9rem;">${s.label}</div>
-              </button>
-            `
-              )
-              .join("")}
-          </div>
-
-          <button id="btnBackRoster" class="btn btn-ghost btn-sm" style="margin-top:16px; width:100%;">
-            ← Back to All Players
-          </button>
-        </div>
-      `;
-
-      document.querySelectorAll("[data-pick-style]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const chosenStyle = btn.dataset.pickStyle;
-          arcadeAudio.play("select");
-          pendingCharId = null;
-          send({ type: "select_character", characterId: char.id, avatarStyle: chosenStyle });
-        });
-      });
-
-      document.getElementById("btnBackRoster")?.addEventListener("click", () => {
-        arcadeAudio.play("back");
-        pendingCharId = null;
-        renderIfNeeded();
-      });
-      return;
-    }
-  }
+  pendingCharId = null;
 
   app.innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:4px;">
@@ -770,9 +734,11 @@ function renderCharacterSelect() {
 
   document.querySelectorAll("[data-char]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      arcadeAudio.play("blip");
-      pendingCharId = btn.dataset.char;
-      renderIfNeeded();
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const defaultStyle = state?.pinkMode ? "franny" : state?.christmasMode ? "christmas" : "standard";
+      arcadeAudio.play("select");
+      send({ type: "select_character", characterId: btn.dataset.char, avatarStyle: defaultStyle });
     });
   });
 
@@ -829,6 +795,7 @@ function renderPhoneLobby(me) {
       ${
         !isGuest
           ? `
+        <div style="font-size:0.78rem; color:var(--text-dim); margin-bottom:6px;">Optional outfit:</div>
         <div class="style-pill-row" style="margin-bottom:14px;">
           <button class="btn ${me.avatarStyle === "standard" ? "btn-gold" : "btn-ghost"} btn-sm" data-set-style="standard">🕹️ Standard</button>
           <button class="btn ${me.avatarStyle === "christmas" ? "btn-green" : "btn-ghost"} btn-sm" data-set-style="christmas">🎄 Christmas</button>
@@ -2498,6 +2465,8 @@ function renderPhoneXmasClips(me) {
     `;
     document.querySelectorAll("[data-xchoice]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        btn.style.borderColor = "#facc15";
+        btn.style.transform = "scale(0.97)";
         arcadeAudio.play("lock");
         send({ type: "xmasclips_answer", choiceIndex: Number(btn.dataset.xchoice) });
       });
