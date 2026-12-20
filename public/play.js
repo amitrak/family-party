@@ -313,24 +313,29 @@ function showSterlingOverridePhone(msg) {
   const outfitBadge =
     target === "florence"
       ? "🍼 BABY CHAMPION"
-      : target === "frances"
-        ? "🎀 ALWAYS PINK"
-        : outfit === "franny"
-          ? "🎀 FRANNY EDITION"
-          : outfit === "christmas"
-            ? "🎄 CHRISTMAS EDITION"
-            : "🕹️ CLASSIC EDITION";
+      : target === "ryan"
+        ? "⚽ NOT EVEN HERE"
+        : target === "allen"
+          ? "🎀 PRINCESS ALLEN"
+          : target === "frances"
+            ? "🎀 ALWAYS PINK"
+            : outfit === "franny"
+              ? "🎀 FRANNY EDITION"
+              : outfit === "christmas"
+                ? "🎄 CHRISTMAS EDITION"
+                : "🕹️ CLASSIC EDITION";
   const gifSrc = msg.gifSrc || `/art/${target}_dance_${outfit}.gif`;
+  const fbImg = msg.fallbackImg || `/avatars/${target}.jpg`;
   const overlay = document.createElement("div");
   overlay.id = "sterlingOverrideOverlay";
   overlay.className = "sterling-override-overlay phone-mode";
   overlay.innerHTML = `
     <div class="sterling-override-card ${outfit}">
-      <div class="sterling-siren-bar pixel-font">🚨 RESULTS OVERTURNED 🚨</div>
+      <div class="sterling-siren-bar pixel-font">${target === "ryan" ? "🎺 WOMP WOMP OVERRIDE 🎺" : "🚨 RESULTS OVERTURNED 🚨"}</div>
       <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
       <div class="sterling-override-sub">${esc(msg.subline || "Management has officially overturned the results.")}</div>
       <div class="sterling-dance-frame">
-        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" />
+        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" onerror="if(this.dataset.fb)return;this.dataset.fb='1';this.classList.add('fallback-dance');this.src='${esc(fbImg)}';" />
         <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
       </div>
       <button id="btnDismissSterlingPhone" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">👑 Fine, Continue</button>
@@ -351,9 +356,15 @@ function appendAndrewSterlingOverride(me) {
   const targets = [
     { id: "sterling", label: "🎭 Sterling", cta: "😤 STERLING'S COMPLAINING — FINE, HE WINS!", multiOutfit: true },
     { id: "londynn", label: "🎸 Londynn", cta: "🎸 EXECUTIVE OVERRIDE — LONDYNN WINS!", multiOutfit: true },
-    { id: "frances", label: "🎀 Franny", cta: "🎀 ROYAL DECREE — FRANNY WINS!", multiOutfit: false, note: "🎀 Always in Pink Princess mode!" },
+    { id: "frances", label: "🎀 Franny", cta: "🎀 ROYAL DECREE — FRANNY WINS!", multiOutfit: false, fixedOutfit: "franny", note: "🎀 Always in Pink Princess mode!" },
     { id: "fiona", label: "🕷️ Fiona", cta: "🕷️ SPOOKY UPSET — FIONA WINS!", multiOutfit: true },
-    { id: "florence", label: "🍼 Florence", cta: "🍼 STOP BICKERING — BABY FLORENCE WINS!", multiOutfit: false, note: "🍼 Baby Florence doesn't play — instant tiebreaker!" },
+    { id: "florence", label: "🍼 Florence", cta: "🍼 STOP BICKERING — BABY FLORENCE WINS!", multiOutfit: false, fixedOutfit: "classic", note: "🍼 Baby Florence doesn't play — instant tiebreaker!" },
+    { id: "andrew", label: "🎙️ Andrew", cta: "🎙️ I MADE THE GAME — I WIN!", multiOutfit: false, fixedOutfit: "christmas", note: "🎄 Christmas mode • Developer privilege!" },
+    { id: "gaby", label: "☕ Gaby", cta: "☕ HAPPY WIFE, HAPPY LIFE — GABY WINS!", multiOutfit: false, fixedOutfit: "christmas", note: "🎄 Christmas mode • Smartest move of the night!" },
+    { id: "courtney", label: "🌹 Courtney", cta: "🌹 COURTNEY'S HOUSE — COURTNEY WINS!", multiOutfit: false, fixedOutfit: "christmas", note: "🎄 Christmas mode • Hostess rules!" },
+    { id: "gjo", label: "🏷️ G-Jo", cta: "🏷️ G-JO'S HOUSE — G-JO WINS!", multiOutfit: false, fixedOutfit: "christmas", note: "🎄 Christmas mode • OG Legend rules!" },
+    { id: "allen", label: "🎀 Allen", cta: "🎀 PRINCESS ALLEN WINS! (PINK DRESS)", multiOutfit: false, fixedOutfit: "franny", note: "🎀 Franny Pink Princess dress ONLY!" },
+    { id: "ryan", label: "⚽ Ryan", cta: "🎺 COURTNEY ANNOYED ME — RYAN WINS!", multiOutfit: false, fixedOutfit: "classic", note: "🎺 Womp-womp SFX • Ryan isn't even playing!" },
   ];
 
   const panel = document.createElement("div");
@@ -408,7 +419,7 @@ function appendAndrewSterlingOverride(me) {
       send({
         type: "sterling_override",
         target: selectedOverrideTarget,
-        outfit: selectedOverrideTarget === "frances" ? "franny" : selectedOverrideTarget === "florence" ? "classic" : selectedSterlingOutfit || "classic",
+        outfit: cur.fixedOutfit || selectedSterlingOutfit || "classic",
       });
     });
   };

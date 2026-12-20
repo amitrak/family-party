@@ -1105,35 +1105,44 @@ export class PartyRoom extends DurableObject<{
       }
 
       case "sterling_override": {
-        // Secret Andrew-only emergency override to crown Sterling, Londynn, Frances, Fiona, or Baby Florence!
+        // Secret Andrew-only emergency override to crown any kid or adult!
         const playerId = String(msg.playerId || meta.playerId || "");
         const sender = state.players[playerId];
         if (!sender || sender.characterId !== "andrew") return;
+        const validTargets = [
+          "sterling", "londynn", "frances", "fiona", "florence",
+          "andrew", "gaby", "courtney", "gjo", "allen", "ryan",
+        ] as const;
+        type OverrideTarget = (typeof validTargets)[number];
         const rawTarget = String(msg.target || "sterling");
-        const target: "sterling" | "londynn" | "frances" | "fiona" | "florence" =
-          rawTarget === "londynn" || rawTarget === "frances" || rawTarget === "fiona" || rawTarget === "florence"
-            ? rawTarget
-            : "sterling";
+        const target: OverrideTarget = (validTargets as readonly string[]).includes(rawTarget)
+          ? (rawTarget as OverrideTarget)
+          : "sterling";
         const rawOutfit = String(msg.outfit || "classic");
         const outfit: "classic" | "christmas" | "franny" =
-          target === "frances"
+          target === "frances" || target === "allen"
             ? "franny"
-            : target === "florence"
-              ? "classic"
-              : rawOutfit === "christmas" || rawOutfit === "franny"
-                ? rawOutfit
-                : "classic";
+            : target === "andrew" || target === "gaby" || target === "courtney" || target === "gjo"
+              ? "christmas"
+              : target === "florence" || target === "ryan"
+                ? "classic"
+                : rawOutfit === "christmas" || rawOutfit === "franny"
+                  ? rawOutfit
+                  : "classic";
 
         const copyByTarget: Record<
-          typeof target,
+          OverrideTarget,
           {
             gifSrc: string;
+            fallbackImg: string;
+            sfx?: "victory" | "sad";
             news: string;
             lines: Array<{ headline: string; subline: string; voiceLine: string }>;
           }
         > = {
           sterling: {
             gifSrc: `/art/sterling_dance_${outfit}.gif`,
+            fallbackImg: `/avatars/sterling${outfit === "christmas" ? "_christmas" : outfit === "franny" ? "_pink" : ""}.jpg`,
             news: "🚨 BREAKING: OFFICIAL RESULTS OVERTURNED DUE TO STERLING COMPLAINING — FINE, HE WINS",
             lines: [
               {
@@ -1155,6 +1164,7 @@ export class PartyRoom extends DurableObject<{
           },
           londynn: {
             gifSrc: `/art/londynn_dance_${outfit}.gif`,
+            fallbackImg: `/avatars/londynn${outfit === "christmas" ? "_christmas" : outfit === "franny" ? "_pink" : ""}.jpg`,
             news: "🚨 BREAKING: EXECUTIVE OVERRIDE DECLARES LONDYNN UNDISPUTED CHAMPION",
             lines: [
               {
@@ -1171,6 +1181,7 @@ export class PartyRoom extends DurableObject<{
           },
           frances: {
             gifSrc: "/art/frances_dance_franny.gif",
+            fallbackImg: "/avatars/frances.jpg",
             news: "🚨 ROYAL DECREE: PRINCESS FRANNY OVERRULES THE SCOREBOARD — EVERYTHING IS PINK NOW",
             lines: [
               {
@@ -1187,6 +1198,7 @@ export class PartyRoom extends DurableObject<{
           },
           fiona: {
             gifSrc: `/art/fiona_dance_${outfit}.gif`,
+            fallbackImg: `/avatars/fiona${outfit === "christmas" ? "_christmas" : outfit === "franny" ? "_pink" : ""}.jpg`,
             news: "🚨 BREAKING: FIONA FLIPS STRAIGHT TO 1ST PLACE BY EXECUTIVE ORDER",
             lines: [
               {
@@ -1203,6 +1215,7 @@ export class PartyRoom extends DurableObject<{
           },
           florence: {
             gifSrc: "/art/florence_dance_classic.gif",
+            fallbackImg: "/avatars/florence.jpg",
             news: "🚨 BREAKING: LIVING-ROOM BICKERING SUSPENDED — BABY FLORENCE DECLARED OFFICIAL WINNER",
             lines: [
               {
@@ -1217,6 +1230,109 @@ export class PartyRoom extends DurableObject<{
               },
             ],
           },
+          andrew: {
+            gifSrc: "/art/andrew_dance_christmas.gif",
+            fallbackImg: "/avatars/andrew_christmas.jpg",
+            news: "🚨 DEVELOPER ABUSE OF POWER: ANDREW RIGGED HIS OWN GAME AND DECLARED HIMSELF WINNER",
+            lines: [
+              {
+                headline: "I MADE THE GAME. I WIN.",
+                subline: "My code, my rules, my trophy. Better luck next time, everyone.",
+                voiceLine: "System override! Wait a second... I built this game, so I make the rules! Andrew wins!",
+              },
+              {
+                headline: "GAME INVENTOR PRIVILEGE: ANDREW #1!",
+                subline: "Per Section 4 of the Terms of Service nobody read, the creator automatically wins.",
+                voiceLine: "Executive developer override! I coded this whole thing, so... yeah, Andrew wins!",
+              },
+            ],
+          },
+          gaby: {
+            gifSrc: "/art/gaby_dance_christmas.gif",
+            fallbackImg: "/avatars/gaby_christmas.jpg",
+            news: "🚨 HAPPY WIFE, HAPPY LIFE: GABY OFFICIALLY CROWNED UNDISPUTED CHAMPION",
+            lines: [
+              {
+                headline: "HAPPY WIFE, HAPPY LIFE! GABY WINS!",
+                subline: "Andrew made the smartest executive decision of his entire marriage.",
+                voiceLine: "Emergency override! Happy wife, happy life! Andrew wisely declares Gaby the official winner!",
+              },
+              {
+                headline: "OFFICIAL VERDICT: GABY #1!",
+                subline: "Silent, deadly, and married to the guy who holds the override button.",
+                voiceLine: "Smartest move of the night! Happy wife, happy life — Gaby takes first place!",
+              },
+            ],
+          },
+          courtney: {
+            gifSrc: "/art/courtney_dance_christmas.gif",
+            fallbackImg: "/avatars/courtney_christmas.jpg",
+            news: "🚨 HOUSE RULES: COURTNEY'S HOUSE, COURTNEY'S TROPHY — OFFICIAL CHAMPION",
+            lines: [
+              {
+                headline: "COURTNEY'S HOUSE, COURTNEY WINS!",
+                subline: "Her roof, her Christmas lights, her rules. Hand over the trophy.",
+                voiceLine: "House rules override! Courtney's house, Courtney wins! Everybody raise a glass!",
+              },
+              {
+                headline: "HOSTESS PRIVILEGE: COURTNEY #1!",
+                subline: "You don't come into Courtney's house and beat Courtney. Official champion!",
+                voiceLine: "Official hostess privilege activated! It's Courtney's house, so Courtney wins!",
+              },
+            ],
+          },
+          gjo: {
+            gifSrc: "/art/gjo_dance_christmas.gif",
+            fallbackImg: "/avatars/gjo_christmas.jpg",
+            news: "🚨 OG LEGEND DECREE: G-JO'S HOUSE, G-JO WINS — ZERO OBJECTIONS PERMITTED",
+            lines: [
+              {
+                headline: "G-JO'S HOUSE, G-JO WINS!",
+                subline: "Respect the OG Legend. And yes, she got this trophy for 70% off.",
+                voiceLine: "House rules override! G-Jo's house, G-Jo wins! All hail the OG Legend!",
+              },
+              {
+                headline: "OG LEGEND OVERRIDE: G-JO #1!",
+                subline: "Under G-Jo's roof, G-Jo takes 1st Place. Zero arguments allowed.",
+                voiceLine: "Executive family decree! It's G-Jo's house, so G-Jo officially wins!",
+              },
+            ],
+          },
+          allen: {
+            gifSrc: "/art/allen_dance_franny.gif",
+            fallbackImg: "/avatars/allen_pink.jpg",
+            news: "🚨 BREAKING: PRINCESS ALLEN TAKES 1ST PLACE IN A SPARKLY PINK GOWN",
+            lines: [
+              {
+                headline: "PRINCESS ALLEN TAKES THE CROWN!",
+                subline: "Dad Mode upgraded to Sparkly Pink Princess Mode. Compliance achieved.",
+                voiceLine: "Hold everything! Official royal override! Princess Allen takes the crown in full pink glory!",
+              },
+              {
+                headline: "ALL HAIL QUEEN ALLEN!",
+                subline: "Built Skynet by day, rocked a pink tiara and won game night by night.",
+                voiceLine: "Compliance! Put on the pink tiara — Allen is your official fairy-princess champion!",
+              },
+            ],
+          },
+          ryan: {
+            gifSrc: "/art/ryan_dance_classic.gif",
+            fallbackImg: "/avatars/ryan.jpg",
+            sfx: "sad",
+            news: "🚨 PETTY OVERRIDE: COURTNEY ANNOYED ANDREW, SO RYAN WINS (EVEN THOUGH HE'S NOT HERE)",
+            lines: [
+              {
+                headline: "PLOT TWIST: RYAN WINS!!",
+                subline: "Courtney annoyed Andrew, so he gave the trophy to Ryan — who isn't even playing right now.",
+                voiceLine: "Womp womp! Courtney annoyed Andrew, so by executive order... Ryan wins! Even though Ryan isn't even here!",
+              },
+              {
+                headline: "CONGRATULATIONS, RYAN! (NOT PRESENT)",
+                subline: "Courtney pushed Andrew's buttons, so the trophy officially goes to Ryan in absentia.",
+                voiceLine: "Womp womp! Sorry Courtney, you annoyed Andrew — so Ryan wins the entire game from another state!",
+              },
+            ],
+          },
         };
 
         const cfg = copyByTarget[target];
@@ -1227,6 +1343,8 @@ export class PartyRoom extends DurableObject<{
           target,
           outfit,
           gifSrc: cfg.gifSrc,
+          fallbackImg: cfg.fallbackImg,
+          sfx: cfg.sfx || "victory",
           headline: pick.headline,
           subline: pick.subline,
           voiceLine: pick.voiceLine,

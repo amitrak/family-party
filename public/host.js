@@ -554,24 +554,30 @@ function triggerSterlingOverrideOverlay(msg) {
   const outfitBadge =
     target === "florence"
       ? "🍼 BABY CHAMPION EDITION"
-      : target === "frances"
-        ? "🎀 ALWAYS PINK EDITION"
-        : outfit === "franny"
-          ? "🎀 FRANNY PRINCESS EDITION"
-          : outfit === "christmas"
-            ? "🎄 CHRISTMAS EDITION"
-            : "🕹️ CLASSIC EDITION";
+      : target === "ryan"
+        ? "⚽ NOT EVEN HERE EDITION"
+        : target === "allen"
+          ? "🎀 PRINCESS ALLEN EDITION"
+          : target === "frances"
+            ? "🎀 ALWAYS PINK EDITION"
+            : outfit === "franny"
+              ? "🎀 FRANNY PRINCESS EDITION"
+              : outfit === "christmas"
+                ? "🎄 CHRISTMAS EDITION"
+                : "🕹️ CLASSIC EDITION";
   const gifSrc = msg.gifSrc || `/art/${target}_dance_${outfit}.gif`;
+  const fbImg = msg.fallbackImg || `/avatars/${target}.jpg`;
+  const isWomp = msg.sfx === "sad" || target === "ryan";
   const overlay = document.createElement("div");
   overlay.id = "sterlingOverrideOverlay";
   overlay.className = "sterling-override-overlay";
   overlay.innerHTML = `
     <div class="sterling-override-card ${outfit}">
-      <div class="sterling-siren-bar pixel-font">🚨 OFFICIAL RESULTS OVERTURNED 🚨</div>
+      <div class="sterling-siren-bar pixel-font">${isWomp ? "🎺 PETTY EXECUTIVE OVERRIDE 🎺" : "🚨 OFFICIAL RESULTS OVERTURNED 🚨"}</div>
       <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
       <div class="sterling-override-sub">${esc(msg.subline || "Management has officially overturned the results.")}</div>
       <div class="sterling-dance-frame">
-        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" />
+        <img class="pixel-img sterling-dance-gif" src="${esc(gifSrc)}" alt="Victory Dance" onerror="if(this.dataset.fb)return;this.dataset.fb='1';this.classList.add('fallback-dance');this.src='${esc(fbImg)}';" />
         <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
       </div>
       <div style="display:flex; justify-content:center; gap:12px; margin-top:12px; flex-wrap:wrap;">
@@ -580,11 +586,17 @@ function triggerSterlingOverrideOverlay(msg) {
     </div>
   `;
   document.body.appendChild(overlay);
-  arcadeAudio.play("slam");
-  setTimeout(() => arcadeAudio.play("victory"), 320);
-  launchConfetti(target);
+  if (isWomp) {
+    // Classic womp-womp trombone for Ryan!
+    arcadeAudio.playReaction("💀");
+    setTimeout(() => arcadeAudio.play("sad"), 520);
+  } else {
+    arcadeAudio.play("slam");
+    setTimeout(() => arcadeAudio.play("victory"), 320);
+    launchConfetti(target);
+  }
   if (msg.voiceLine) {
-    setTimeout(() => arcadeAudio.speak(msg.voiceLine), 450);
+    setTimeout(() => arcadeAudio.speak(msg.voiceLine), isWomp ? 750 : 450);
   }
   overlay.querySelector("#btnDismissSterling")?.addEventListener("click", () => {
     arcadeAudio.play("blip");
