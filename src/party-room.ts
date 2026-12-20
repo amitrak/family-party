@@ -967,7 +967,7 @@ export class PartyRoom extends DurableObject<{
         if (isNewJoin) {
           this.pushNews(state, `ARENA ALERT: ${name.toUpperCase()} JUST ENTERED THE LIVING ROOM!`);
         }
-        this.emit("player_joined", "select", undefined, isNewJoin ? nextCharId : undefined);
+        this.emit("player_joined", undefined, undefined, isNewJoin ? nextCharId : undefined);
         await this.persist();
         this.broadcast();
         return;
@@ -986,7 +986,7 @@ export class PartyRoom extends DurableObject<{
           player.avatar = profile.avatars[avatarStyle];
           player.fallbackAvatar = profile.avatar;
         }
-        this.emit("style_changed", "blip");
+        this.emit("style_changed");
         await this.persist();
         this.broadcast();
         return;
@@ -997,7 +997,7 @@ export class PartyRoom extends DurableObject<{
         if (playerId && state.players[playerId]) {
           delete state.players[playerId];
           this.ensureVip(state);
-          this.emit("player_left", "back");
+          this.emit("player_left");
           await this.persist();
           this.broadcast();
         }

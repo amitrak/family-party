@@ -40,6 +40,7 @@ let lastGazetteKey = "";
 const walkonQueue = [];
 let walkonActive = false;
 let walkonTimers = [];
+const walkonSeenChars = new Set();
 
 function clearWalkonTimers() {
   for (const t of walkonTimers) clearTimeout(t);
@@ -134,6 +135,9 @@ function clearRevealChoreography() {
 
 function triggerWalkOnSplash(charId) {
   if (!charId) return;
+  // Anti-mash: only show each character's walk-on banner ONCE per room so rapid character-switching never spams!
+  if (walkonSeenChars.has(charId)) return;
+  walkonSeenChars.add(charId);
   if (!walkonQueue.includes(charId)) walkonQueue.push(charId);
   if (!walkonActive) drainWalkonQueue();
 }
@@ -178,15 +182,11 @@ function drainWalkonQueue() {
     </div>
   `;
   document.body.appendChild(el);
-  arcadeAudio.play("slam");
-  if (prof?.signatureEmoji) {
-    walkonTimers.push(setTimeout(() => arcadeAudio.playReaction(prof.signatureEmoji), 200));
-  }
   walkonTimers.push(
     setTimeout(() => {
       el.remove();
       drainWalkonQueue();
-    }, 1950)
+    }, 1650)
   );
 }
 
@@ -3625,6 +3625,7 @@ function render() {
     roomCode = nextCode;
     isFreshSession = true;
     lastEventId = 0;
+    walkonSeenChars.clear();
     const demoSuffix = isDemoMode ? "&demo=1" : "";
     window.history.replaceState({}, "", `${window.location.pathname}?room=${nextCode}${demoSuffix}`);
     connectSocket();
