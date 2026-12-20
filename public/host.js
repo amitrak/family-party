@@ -1837,8 +1837,8 @@ function renderNapkin() {
             : `<div class="pixel-font" style="color:var(--neon-pink); font-size:1.1rem;">🖍️ NAPKIN PITCH! — ROUND ${n.round}</div>`
         }
         <div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>
-        <div style="font-size:1.45rem; max-width:740px;">
-          ${world ? esc(world.subtitle) : "Check your phones! Draw your wild invention on the napkin and give it a catchy name!"}
+        <div style="font-size:1.5rem; font-weight:700; max-width:860px;">
+          Draw on your phone! (Auto-saves when time's up)
         </div>
         <div class="player-status-strip">
           ${players.map((p) => renderAvatarChip(p, Boolean(n.submissions[p.id]))).join("")}
@@ -1856,32 +1856,33 @@ function renderNapkin() {
     const frameBg = world?.canvasBg || "#fffbeb";
     const isDarkBg = frameBg === "#172554" || frameBg === "#0f172a" || frameBg === "#1e1b2e";
     return `
-      <section class="arcade-panel stage-card" ${world ? `style="border-color:${world.borderColor};"` : ""}>
-        ${world ? renderWorldBanner(world.id) : ""}
-        <div style="display:flex; align-items:center; gap:14px;">
-          ${
-            inventor?.avatar
-              ? avatarImgTag(inventor.avatar, inventor.fallbackAvatar || inventor.avatar, inventor.name, `style="width:72px;height:72px;border-radius:14px;border:4px solid var(--neon-gold);"`)
-              : ""
-          }
-          <div style="text-align:left;">
-            <div class="pixel-font" style="color:var(--neon-cyan); font-size:0.75rem;">
-              SHOWCASE ${n.currentPitchIndex + 1} OF ${n.pitchOrder.length}
-            </div>
-            <div style="font-size:1.6rem; font-weight:700;">
-              ${esc(inventor?.name || "Inventor")} presents...
+      <section class="arcade-panel stage-card" ${world ? `style="border-color:${world.borderColor}; padding:16px 24px; gap:12px;"` : `style="padding:16px 24px; gap:12px;"`}>
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%; max-width:1060px; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; align-items:center; gap:14px;">
+            ${
+              inventor?.avatar
+                ? avatarImgTag(inventor.avatar, inventor.fallbackAvatar || inventor.avatar, inventor.name, `style="width:68px;height:68px;border-radius:14px;border:4px solid var(--neon-gold);"`)
+                : ""
+            }
+            <div style="text-align:left;">
+              <div class="pixel-font" style="color:var(--neon-cyan); font-size:0.8rem;">
+                🎤 PITCH ${n.currentPitchIndex + 1}/${n.pitchOrder.length} • NO TIMER!
+              </div>
+              <div style="font-size:1.75rem; font-weight:800;">
+                ${esc(inventor?.name || "Inventor")}: "${esc(sub?.title)}"
+              </div>
             </div>
           </div>
+          <button class="btn btn-gold btn-lg" id="btnNapkinNext">
+            ${n.currentPitchIndex + 1 < n.pitchOrder.length ? "Next Pitch ▶" : "Open Voting! 💰"}
+          </button>
         </div>
 
-        <div style="background:rgba(236,72,153,0.18); border:2px solid ${frameBorder}; padding:10px 18px; border-radius:12px; font-size:1.15rem; max-width:760px;">
-          <strong>THE CHALLENGE:</strong> ${esc(sub?.problem)}
+        <div style="font-size:1.25rem; font-weight:700; color:#fed7aa; max-width:960px;">
+          ${esc(sub?.problem)}
         </div>
 
         <div class="napkin-frame" style="background:${frameBg}; border-color:${frameBorder}; color:${isDarkBg ? "#f8fafc" : "#1e293b"};">
-          <div class="pixel-font" style="font-size:1.05rem; color:${isDarkBg ? "#facc15" : "#9a3412"}; margin-bottom:10px;">
-            "${esc(sub?.title)}"
-          </div>
           ${
             sub?.imageData
               ? `<img class="napkin-drawing-img" src="${sub.imageData}" alt="Creation drawing" style="background:${frameBg}; border-color:${frameBorder};" />`
@@ -1889,18 +1890,12 @@ function renderNapkin() {
           }
           ${
             sub?.tagline
-              ? `<div style="margin-top:10px; font-style:italic; font-size:1.15rem; font-weight:700;">
+              ? `<div style="margin-top:10px; font-style:italic; font-size:1.3rem; font-weight:800;">
                   ${world?.id === "courtney_tattoo" ? "WHY THEY GOT IT: " : ""}"${esc(sub.tagline)}"
                 </div>`
               : ""
           }
         </div>
-
-        ${renderLaughMeter("👏 APPLAUSE METER")}
-
-        <button class="btn btn-gold btn-lg" id="btnNapkinNext">
-          ${n.currentPitchIndex + 1 < n.pitchOrder.length ? "Next Showcase ▶" : "Open Voting! 💰"}
-        </button>
       </section>
     `;
   }

@@ -1049,11 +1049,22 @@ function renderPhoneGamePicker() {
   `;
 }
 
+let napkinAutoSubmitTimer = null;
+let napkinCountdownInterval = null;
+let napkinDraftDebounce = null;
+
+function clearNapkinTimers() {
+  if (napkinAutoSubmitTimer) { clearTimeout(napkinAutoSubmitTimer); napkinAutoSubmitTimer = null; }
+  if (napkinCountdownInterval) { clearInterval(napkinCountdownInterval); napkinCountdownInterval = null; }
+  if (napkinDraftDebounce) { clearTimeout(napkinDraftDebounce); napkinDraftDebounce = null; }
+}
+
 function renderPhoneNapkin(me) {
   const n = state.napkin;
   const world = n.worldId ? worlds[n.worldId] : null;
   const myProblem = n.assignments[playerId] || "Invent something awesome!";
   const mySub = n.submissions[playerId];
+  clearNapkinTimers();
 
   if (n.phase === "draw" && !mySub) {
     canvasHistory = [];
@@ -1068,11 +1079,16 @@ function renderPhoneNapkin(me) {
     const stickers = allStickers.slice(0, 5);
     const borderCol = world?.borderColor || "#d97706";
     const bgCol = world?.canvasBg || "#fefce8";
+    const initSecs = n.deadline ? Math.max(0, Math.ceil((n.deadline - Date.now()) / 1000)) : 85;
 
     app.innerHTML = `
       ${renderPlayerHeader(me)}
-      <div class="arcade-panel" style="padding:14px; display:flex; flex-direction:column; gap:10px; border-color:${borderCol};">
-        <div style="font-size:1.15rem; font-weight:700; text-align:center; padding:4px 2px;">
+      <div class="arcade-panel" style="padding:12px; display:flex; flex-direction:column; gap:9px; border-color:${borderCol};">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span id="phoneNapkinTimer" class="pixel-font" style="color:var(--neon-gold); font-size:0.78rem;">⏱ ${initSecs}s</span>
+          <span style="font-size:0.78rem; color:#4ade80; font-weight:700;">✓ Auto-saves when time's up!</span>
+        </div>
+        <div style="font-size:1.15rem; font-weight:800; text-align:center; padding:2px;">
           ${esc(myProblem)}
         </div>
 
@@ -1118,37 +1134,74 @@ function renderPhoneNapkin(me) {
         }
 
         <button id="btnSubmitNapkin" class="btn btn-green btn-lg" style="width:100%;">
-          DONE! ✓
+          DONE! SUBMIT DRAWING ✓
         </button>
       </div>
     `;
 
     setupNapkinCanvas(world, myProblem);
 
-    document.getElementById("btnMagicTitle").addEventListener("click", () => {
+    const buildRandomTitle = () => {
       const adjs = world?.magicAdjectives?.length ? world.magicAdjectives : helpers.magicAdjectives;
       const nouns = world?.magicNouns?.length ? world.magicNouns : helpers.magicNouns;
-      const adj = adjs[Math.floor(Math.random() * adjs.length)];
-      const noun = nouns[Math.floor(Math.random() * nouns.length)];
-      document.getElementById("invTitle").value = `${adj} ${noun}`;
+      return `${adjs[Math.floor(Math.random() * adjs.length)]} ${nouns[Math.floor(Math.random() * nouns.length)]}`;
+    };
+
+    const sendDraftNow = () => {
+      const canvas = document.getElementById("napkinCanvas");
+      if (!canvas || state?.mode !== "napkin" || state?.napkin?.phase !== "draw" || state?.napkin?.submissions?.[playerId]) return;
+      const title = document.getElementById("invTitle")?.value.trim() || "";
+      const tagline = document.getElementById("invTagline")?.value.trim() || "";
+      const imageData = exportCanvasJpeg(canvas);
+      send({ type: "napkin_draft", title, tagline, imageData });
+    };
+
+    const scheduleDraftSave = () => {
+      if (napkinDraftDebounce) clearTimeout(napkinDraftDebounce);
+      napkinDraftDebounce = setTimeout(sendDraftNow, 1800);
+    };
+
+    const canvasEl = document.getElementById("napkinCanvas");
+    canvasEl?.addEventListener("pointerup", scheduleDraftSave);
+    canvasEl?.addEventListener("touchend", scheduleDraftSave, { passive: true });
+    document.getElementById("invTitle")?.addEventListener("input", scheduleDraftSave);
+    document.getElementById("invTagline")?.addEventListener("input", scheduleDraftSave);
+
+    let submitted = false;
+    const submitNapkinNow = (isAuto = false) => {
+      if (submitted) return;
+      const canvas = document.getElementById("napkinCanvas");
+      if (!canvas) return;
+      submitted = true;
+      clearNapkinTimers();
+      let title = document.getElementById("invTitle")?.value.trim() || "";
+      const tagline = document.getElementById("invTagline")?.value.trim() || "";
+      if (!title) title = buildRandomTitle();
+      const imageData = exportCanvasJpeg(canvas);
+      if (!isAuto) arcadeAudio.play("lock");
+      send({ type: "napkin_submit", title, tagline, imageData });
+    };
+
+    document.getElementById("btnMagicTitle").addEventListener("click", () => {
+      document.getElementById("invTitle").value = buildRandomTitle();
       arcadeAudio.play("blip");
+      scheduleDraftSave();
     });
 
-    document.getElementById("btnSubmitNapkin").addEventListener("click", () => {
-      const canvas = document.getElementById("napkinCanvas");
-      let title = document.getElementById("invTitle").value.trim();
-      const tagline = document.getElementById("invTagline")?.value.trim() || "";
-      if (!title) {
-        const adjs = world?.magicAdjectives?.length ? world.magicAdjectives : helpers.magicAdjectives;
-        const nouns = world?.magicNouns?.length ? world.magicNouns : helpers.magicNouns;
-        const adj = adjs[Math.floor(Math.random() * adjs.length)];
-        const noun = nouns[Math.floor(Math.random() * nouns.length)];
-        title = `${adj} ${noun}`;
-      }
-      const imageData = exportCanvasJpeg(canvas);
-      arcadeAudio.play("lock");
-      send({ type: "napkin_submit", title, tagline, imageData });
-    });
+    document.getElementById("btnSubmitNapkin").addEventListener("click", () => submitNapkinNow(false));
+
+    // Live phone countdown + automatic submit 1.5s before deadline so drawings are NEVER lost!
+    if (n.deadline) {
+      napkinCountdownInterval = setInterval(() => {
+        const el = document.getElementById("phoneNapkinTimer");
+        if (!el) { clearNapkinTimers(); return; }
+        const left = Math.max(0, Math.ceil((n.deadline - Date.now()) / 1000));
+        el.textContent = `⏱ ${left}s`;
+        el.style.color = left <= 10 ? "#ef4444" : "var(--neon-gold)";
+      }, 500);
+      const msUntilAuto = Math.max(800, n.deadline - Date.now() - 1500);
+      napkinAutoSubmitTimer = setTimeout(() => submitNapkinNow(true), msUntilAuto);
+    }
     return;
   }
 

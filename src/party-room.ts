@@ -413,6 +413,7 @@ export class PartyRoom extends DurableObject<{
   PARTY_ROOM: DurableObjectNamespace<PartyRoom>;
 }> {
   private state: RoomState | null = null;
+  private napkinDrafts: Record<string, { title: string; tagline: string; imageData: string }> = {};
 
   private pushNews(state: RoomState, headline: string): void {
     const clean = headline.replace(/\s+/g, " ").trim().slice(0, 120);
@@ -1566,6 +1567,18 @@ export class PartyRoom extends DurableObject<{
       }
 
       // ---- NAPKIN PITCH ACTIONS ----
+      case "napkin_draft": {
+        if (state.mode !== "napkin" || !state.napkin || state.napkin.phase !== "draw") return;
+        const playerId = String(msg.playerId || meta.playerId || "");
+        if (!state.players[playerId] || state.napkin.submissions[playerId]) return;
+        const rawImg = String(msg.imageData || "");
+        if (rawImg.length > 180_000) return;
+        const title = String(msg.title || "").trim().slice(0, 48);
+        const tagline = String(msg.tagline || "").trim().slice(0, 80);
+        this.napkinDrafts[playerId] = { title, tagline, imageData: rawImg };
+        return;
+      }
+
       case "napkin_submit": {
         if (state.mode !== "napkin" || !state.napkin || state.napkin.phase !== "draw") return;
         const playerId = String(msg.playerId || meta.playerId || "");
@@ -2747,7 +2760,8 @@ export class PartyRoom extends DurableObject<{
       assignments[pid] = this.resolveDynamicPrompt(problems[idx % problems.length], state, pid);
     });
 
-    const deadline = Date.now() + 65_000;
+    this.napkinDrafts = {};
+    const deadline = Date.now() + 85_000;
     state.mode = "napkin";
     state.trivia = null;
     state.blankout = null;
@@ -2778,6 +2792,21 @@ export class PartyRoom extends DurableObject<{
   private async beginNapkinPitches(state: RoomState): Promise<void> {
     if (!state.napkin) return;
     await this.ctx.storage.deleteAlarm();
+    // Auto-promote any unsent phone drafts so nobody's drawing EVER vanishes when time runs out!
+    for (const pid of Object.keys(state.players)) {
+      if (!state.napkin.submissions[pid] && this.napkinDrafts[pid]) {
+        const d = this.napkinDrafts[pid];
+        const pName = state.players[pid]?.name || "Player";
+        state.napkin.submissions[pid] = {
+          playerId: pid,
+          problem: state.napkin.assignments[pid] || NAPKIN_PROBLEMS[0],
+          title: d.title || `${pName}'s Masterpiece`,
+          tagline: d.tagline || "",
+          imageData: d.imageData,
+        };
+      }
+    }
+    this.napkinDrafts = {};
     const submittedIds = Object.keys(state.napkin.submissions);
     if (submittedIds.length === 0) {
       // Create a fallback placeholder if timer ran out with zero submissions
@@ -2797,10 +2826,7 @@ export class PartyRoom extends DurableObject<{
     state.napkin.currentPitchIndex = 0;
     state.napkin.phase = "pitch";
 
-    const firstId = state.napkin.pitchOrder[0];
-    const firstPlayer = state.players[firstId];
-    const sub = state.napkin.submissions[firstId];
-    this.emit("napkin_pitch", "fanfare", "Pitch time! Let's see what you invented!");
+    this.emit("napkin_pitch", "fanfare", "Pitch time! Take your time selling your creation to the couch, then tap Next!");
     await this.persist();
     this.broadcast();
   }
