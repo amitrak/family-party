@@ -2095,7 +2095,7 @@ function renderTrivia() {
           : ""
       }
 
-      <div style="font-size:clamp(1.4rem, 2.8vw, 2.1rem); font-weight:700; max-width:920px; line-height:1.25;">
+      <div style="font-size:clamp(1.6rem, 3.1vw, 2.4rem); font-weight:800; max-width:1060px; line-height:1.22;">
         ${esc(q.question)}
       </div>
 
@@ -2124,7 +2124,7 @@ function renderTrivia() {
 
       ${
         isReveal
-          ? `<div id="mcFunFact" class="${freshReveal ? "reveal-hidden" : ""}" style="background:rgba(74,222,128,0.16); border:2px solid var(--neon-green); padding:12px 20px; border-radius:12px; font-size:1.15rem; max-width:820px;">
+          ? `<div id="mcFunFact" class="${freshReveal ? "reveal-hidden" : ""}" style="background:rgba(74,222,128,0.16); border:2px solid var(--neon-green); padding:14px 22px; border-radius:12px; font-size:1.28rem; font-weight:700; max-width:940px;">
               💡 ${esc(q.funFact)}
             </div>`
           : ""
@@ -2209,7 +2209,7 @@ function renderBlankout() {
           ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span class="pixel-font" style="color:var(--neon-gold); font-size:0.85rem;">RESULTS!</span>`}
         </div>
 
-        <div style="font-size:clamp(1.35rem, 2.6vw, 2rem); font-weight:700; max-width:880px;">
+        <div style="font-size:clamp(1.6rem, 3vw, 2.35rem); font-weight:800; max-width:1020px; line-height:1.24;">
           ${esc(mu.prompt)}
         </div>
 
@@ -2252,8 +2252,6 @@ function renderBlankout() {
             })
             .join("")}
         </div>
-        ${!isReveal ? renderLaughMeter() : ""}
-
         <button class="btn btn-gold btn-lg" id="btnBlankoutNext">
           ${!isReveal ? "Reveal Authors ▶" : b.currentMatchupIndex + 1 < b.matchups.length ? "Next Showdown ▶" : "Final Scoreboard 🏆"}
         </button>
@@ -3017,7 +3015,7 @@ function renderFibbage() {
         ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span id="fbStatusBadge" class="pixel-font" style="color:${freshReveal ? "var(--neon-gold)" : "#4ade80"}; font-size:0.85rem;">${freshReveal ? "REVEALING LIES..." : "TRUTH REVEALED!"}</span>`}
       </div>
 
-      <div id="fbHeadline" style="font-size:clamp(1.35rem, 2.8vw, 2.05rem); font-weight:800; max-width:880px; line-height:1.3;">
+      <div id="fbHeadline" style="font-size:clamp(1.6rem, 3.1vw, 2.35rem); font-weight:800; max-width:1040px; line-height:1.24;">
         ${esc(isReveal && !freshReveal ? q.prompt.replace(/_+/g, q.truth.toUpperCase()) : q.prompt)}
       </div>
 
@@ -3031,9 +3029,9 @@ function renderFibbage() {
 
       ${
         fb.phase === "write"
-          ? `<div style="font-size:1.15rem; color:var(--text-dim);">Type a sneaky, believable <strong>FAKE ANSWER</strong> on your phone to fool the room!</div>`
+          ? `<div style="font-size:1.35rem; font-weight:700; color:var(--text-dim);">Type a believable <strong>LIE</strong> on your phone!</div>`
           : `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(245px, 1fr)); gap:14px; width:100%; max-width:1000px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:16px; width:100%; max-width:1120px;">
           ${fb.options
             .map((opt) => {
               const voterObjs = Object.entries(fb.votes)
@@ -3052,7 +3050,7 @@ function renderFibbage() {
               const border = !freshReveal && isReveal && voterObjs.length > 0 && !opt.isTruth ? "#f97316" : "var(--border-pixel)";
               return `
                 <div class="quip-card ${staticCls}" data-fb-opt="${esc(opt.id)}" data-fb-text="${esc(opt.text)}" data-fb-authors="${esc(authors.join(" & "))}" data-fb-victims="${esc(voterObjs.map((v) => v.name).join(" & "))}" data-fb-pts="${voterObjs.length * (fb.roundIndex === fb.totalRounds - 1 ? 1000 : 500)}" data-fb-truth="${opt.isTruth ? "1" : "0"}" data-fb-fooled="${!opt.isTruth && voterObjs.length > 0 ? "1" : "0"}" style="padding:16px; border-color:${border};">
-                  <div style="font-size:1.25rem; font-weight:800; color:#fff;">${esc(opt.text)}</div>
+                  <div style="font-size:1.45rem; font-weight:800; color:#fff;">${esc(opt.text)}</div>
                   ${
                     isReveal
                       ? `<div class="voter-chip-row">
@@ -3279,18 +3277,18 @@ function renderHotTakes() {
 
       ${
         !isReveal
-          ? `<div style="padding:8px 16px; border-radius:999px; background:rgba(251,146,60,0.16); border:2px solid rgba(251,146,60,0.45); font-size:0.95rem; font-weight:700; color:#fed7aa; max-width:880px;">
-               🧠 <strong>READ THE ROOM:</strong> Match the Majority (<strong>+400</strong>) • Be the ONLY Rebel (<strong>+600 🏴‍☠️</strong>) • 50/50 Split (<strong>+500 ALL</strong>)
+          ? `<div style="padding:8px 18px; border-radius:999px; background:rgba(251,146,60,0.16); border:2px solid rgba(251,146,60,0.45); font-size:1.05rem; font-weight:800; color:#fed7aa; max-width:960px;">
+               🎯 Majority <strong>+400</strong> • 🏴‍☠️ Only Rebel <strong>+600</strong> • ⚖️ 50/50 Split <strong>+500</strong>
              </div>`
           : ""
       }
 
-      <div style="font-size:clamp(1.45rem, 3vw, 2.25rem); font-weight:800; max-width:860px; line-height:1.25;">
+      <div style="font-size:clamp(1.65rem, 3.3vw, 2.45rem); font-weight:800; max-width:980px; line-height:1.22;">
         ${esc(p?.question || "")}
       </div>
 
       ${verdictBanner}
-      ${debateCallout ? `<div style="font-size:1.1rem; font-weight:800; color:#fde047;">${debateCallout}</div>` : ""}
+      ${debateCallout ? `<div style="font-size:1.25rem; font-weight:800; color:#fde047;">${debateCallout}</div>` : ""}
 
       ${
         isReveal
@@ -3301,27 +3299,27 @@ function renderHotTakes() {
           : ""
       }
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; width:100%; max-width:900px;">
-        <div class="arcade-panel" style="padding:18px; border-color:#38bdf8; background:rgba(37,99,235,0.22);">
-          <div class="pixel-font" style="color:#38bdf8; font-size:0.95rem;">${esc(p?.yesLabel || "YES")}</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; width:100%; max-width:1040px;">
+        <div class="arcade-panel" style="padding:24px; border-color:#38bdf8; background:rgba(37,99,235,0.22);">
+          <div class="pixel-font" style="color:#38bdf8; font-size:1.15rem;">${esc(p?.yesLabel || "YES")}</div>
           ${
             isReveal
-              ? `<div id="htYesPct" class="pixel-font" style="font-size:1.75rem; color:#fff; margin:10px 0;">${freshReveal ? "??%" : `${yesPct}%`}</div>
+              ? `<div id="htYesPct" class="pixel-font" style="font-size:2.1rem; color:#fff; margin:12px 0;">${freshReveal ? "??%" : `${yesPct}%`}</div>
                  <div class="voter-chip-row">
                    ${yesPlayers.map((pl) => renderVoterChip(pl, freshReveal)).join("") || `<span style="color:var(--text-dim);">0 votes</span>`}
                  </div>`
-              : `<div style="margin-top:8px; color:var(--text-dim);">Tap on your phone!</div>`
+              : ""
           }
         </div>
-        <div class="arcade-panel" style="padding:18px; border-color:#ec4899; background:rgba(219,39,119,0.22);">
-          <div class="pixel-font" style="color:#f472b6; font-size:0.95rem;">${esc(p?.noLabel || "NO")}</div>
+        <div class="arcade-panel" style="padding:24px; border-color:#ec4899; background:rgba(219,39,119,0.22);">
+          <div class="pixel-font" style="color:#f472b6; font-size:1.15rem;">${esc(p?.noLabel || "NO")}</div>
           ${
             isReveal
-              ? `<div id="htNoPct" class="pixel-font" style="font-size:1.75rem; color:#fff; margin:10px 0;">${freshReveal ? "??%" : `${noPct}%`}</div>
+              ? `<div id="htNoPct" class="pixel-font" style="font-size:2.1rem; color:#fff; margin:12px 0;">${freshReveal ? "??%" : `${noPct}%`}</div>
                  <div class="voter-chip-row">
                    ${noPlayers.map((pl) => renderVoterChip(pl, freshReveal)).join("") || `<span style="color:var(--text-dim);">0 votes</span>`}
                  </div>`
-              : `<div style="margin-top:8px; color:var(--text-dim);">Tap on your phone!</div>`
+              : ""
           }
         </div>
       </div>

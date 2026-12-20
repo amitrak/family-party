@@ -3174,8 +3174,8 @@ function renderPhoneHotTakes(me) {
         <div class="pixel-font" style="color:#fb923c; font-size:0.74rem; margin-bottom:8px;">
           🔥 HOT TAKE (${ht.roundIndex + 1}/${ht.totalRounds})
         </div>
-        <div style="font-size:0.86rem; color:#fed7aa; background:rgba(251,146,60,0.16); border:1px solid rgba(251,146,60,0.4); border-radius:10px; padding:7px 10px; margin-bottom:12px; line-height:1.3;">
-          🧠 <strong>Read the room!</strong> Match the majority (<strong>+400</strong>) — or gamble as the <strong>ONLY rebel (+600)</strong>!
+        <div style="font-size:0.9rem; color:#fed7aa; background:rgba(251,146,60,0.16); border:1px solid rgba(251,146,60,0.4); border-radius:10px; padding:7px 10px; margin-bottom:12px; line-height:1.3;">
+          🎯 Match majority (<strong>+400</strong>) or be the <strong>ONLY rebel (+600)</strong>!
         </div>
         <div style="font-size:1.2rem; font-weight:800; margin-bottom:14px; line-height:1.3;">${esc(p?.question || "")}</div>
         <div style="display:flex; flex-direction:column; gap:12px;">

@@ -398,8 +398,8 @@ body::after {
 
 .qr-box img {
   display: block;
-  width: 122px;
-  height: 122px;
+  width: 168px;
+  height: 168px;
 }
 
 .game-cards {
@@ -1254,21 +1254,21 @@ body.christmas-theme-mode .ready-stamp {
 .trivia-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: 18px;
   width: 100%;
-  max-width: 960px;
+  max-width: 1120px;
 }
 
 .trivia-choice {
-  padding: 18px 20px;
+  padding: 22px 24px;
   border-radius: 16px;
   border: 4px solid rgba(255, 255, 255, 0.25);
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 10px;
-  font-size: 1.32rem;
-  font-weight: 700;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  font-weight: 800;
   color: #fff;
   text-align: left;
   transition: transform 0.25s ease, opacity 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
@@ -1310,17 +1310,17 @@ body.christmas-theme-mode .ready-stamp {
 /* ---- BLANK-OUT ---- */
 .matchup-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
   width: 100%;
-  max-width: 960px;
+  max-width: 1120px;
 }
 
 .quip-card {
   background: var(--bg-card);
   border: 4px solid var(--neon-cyan);
   border-radius: 18px;
-  padding: 26px 20px;
+  padding: 28px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1329,26 +1329,27 @@ body.christmas-theme-mode .ready-stamp {
 }
 
 .quip-text {
-  font-size: 1.65rem;
-  font-weight: 700;
+  font-size: clamp(1.7rem, 2.7vw, 2.25rem);
+  font-weight: 800;
   color: #fff;
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
 /* ---- SCOREBOARD ---- */
 .leaderboard {
   width: 100%;
-  max-width: 720px;
+  max-width: 860px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .lb-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
+  padding: 14px 22px;
+  font-size: 1.15rem;
   background: var(--bg-card);
   border: 3px solid #3f3b85;
   border-radius: 14px;
@@ -2137,14 +2138,14 @@ body.christmas-theme-mode .ready-stamp {
 }
 
 .caption-cards-grid .caption-quote {
-  font-size: clamp(1.18rem, 1.9vw, 1.56rem);
+  font-size: clamp(1.32rem, 2.1vw, 1.78rem);
   font-weight: 800;
   color: #fff;
-  line-height: 1.26;
+  line-height: 1.24;
 }
 
 .caption-cards-grid.two-col .caption-quote {
-  font-size: clamp(1.06rem, 1.55vw, 1.32rem);
+  font-size: clamp(1.16rem, 1.7vw, 1.48rem);
 }
 
 @media (max-width: 860px) {
