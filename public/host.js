@@ -547,6 +547,46 @@ const CARL_POPUPS = {
   defeated: "/avatars/carl_defeated.webp",
 };
 
+function triggerSterlingOverrideOverlay(msg) {
+  document.getElementById("sterlingOverrideOverlay")?.remove();
+  const outfit = msg.outfit === "christmas" || msg.outfit === "franny" ? msg.outfit : "classic";
+  const outfitBadge =
+    outfit === "franny"
+      ? "🎀 FRANNY PRINCESS EDITION"
+      : outfit === "christmas"
+        ? "🎄 CHRISTMAS EDITION"
+        : "🕹️ CLASSIC EDITION";
+  const gifSrc = `/art/sterling_dance_${outfit}.gif`;
+  const overlay = document.createElement("div");
+  overlay.id = "sterlingOverrideOverlay";
+  overlay.className = "sterling-override-overlay";
+  overlay.innerHTML = `
+    <div class="sterling-override-card ${outfit}">
+      <div class="sterling-siren-bar pixel-font">🚨 OFFICIAL RESULTS OVERTURNED 🚨</div>
+      <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
+      <div class="sterling-override-sub">${esc(msg.subline || "Sterling was complaining again, so management awarded him 1st Place.")}</div>
+      <div class="sterling-dance-frame">
+        <img class="pixel-img sterling-dance-gif" src="${gifSrc}" alt="Sterling Victory Dance" />
+        <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
+      </div>
+      <div style="display:flex; justify-content:center; gap:12px; margin-top:12px; flex-wrap:wrap;">
+        <button id="btnDismissSterling" class="btn btn-gold btn-lg">👑 Fine, Continue</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  arcadeAudio.play("slam");
+  setTimeout(() => arcadeAudio.play("victory"), 320);
+  launchConfetti("sterling");
+  if (msg.voiceLine) {
+    setTimeout(() => arcadeAudio.speak(msg.voiceLine), 450);
+  }
+  overlay.querySelector("#btnDismissSterling")?.addEventListener("click", () => {
+    arcadeAudio.play("blip");
+    overlay.remove();
+  });
+}
+
 function triggerCarlSoldPopup(variant = "auto") {
   const existing = document.getElementById("carlSoldToasty");
   if (existing) existing.remove();
@@ -694,6 +734,10 @@ function connectSocket() {
     }
     if (msg.type === "spin_wheel" && msg.chosen) {
       triggerSpinWheelOverlay(msg.chosen, msg.options || []);
+      return;
+    }
+    if (msg.type === "sterling_override") {
+      triggerSterlingOverrideOverlay(msg);
       return;
     }
     if (msg.type === "state") {

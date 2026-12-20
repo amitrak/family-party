@@ -1104,6 +1104,44 @@ export class PartyRoom extends DurableObject<{
         return;
       }
 
+      case "sterling_override": {
+        // Secret Andrew-only emergency override when Sterling is throwing a fit about losing!
+        const playerId = String(msg.playerId || meta.playerId || "");
+        const sender = state.players[playerId];
+        if (!sender || sender.characterId !== "andrew") return;
+        const rawOutfit = String(msg.outfit || "classic");
+        const outfit: "classic" | "christmas" | "franny" =
+          rawOutfit === "christmas" || rawOutfit === "franny" ? rawOutfit : "classic";
+        const lines = [
+          {
+            headline: "FINE. STERLING WINS.",
+            subline: "Sterling was complaining again, so management has officially overturned the results.",
+            voiceLine: "Hold everything! Emergency override! Sterling is complaining again, so... fine. Sterling wins!",
+          },
+          {
+            headline: "OFFICIAL RECOUNT: STERLING WINS!",
+            subline: "To restore peace to the living room, all other scores have been legally ignored.",
+            voiceLine: "Breaking news! After an intense complaint from the couch, we have an official recount. Fine... Sterling wins!",
+          },
+          {
+            headline: "EMERGENCY PEACE TREATY: STERLING #1!",
+            subline: "Give the kid his trophy before he demands a rematch on Broadway.",
+            voiceLine: "Emergency peace treaty activated! Everyone stop talking... Sterling wins! Happy now, Sterling?",
+          },
+        ];
+        const pick = lines[Math.floor(Math.random() * lines.length)];
+        this.pushNews(state, "🚨 BREAKING: OFFICIAL RESULTS OVERTURNED DUE TO STERLING COMPLAINING — FINE, HE WINS");
+        this.broadcastEphemeral({
+          type: "sterling_override",
+          outfit,
+          headline: pick.headline,
+          subline: pick.subline,
+          voiceLine: pick.voiceLine,
+        });
+        await this.persist();
+        return;
+      }
+
       case "sick_carl": {
         const playerId = String(msg.playerId || meta.playerId || "");
         const targetPlayerId = String(msg.targetPlayerId || "");

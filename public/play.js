@@ -229,6 +229,10 @@ function connectSocket() {
       showCarlPhoneAmbush(msg.fromName);
       return;
     }
+    if (msg.type === "sterling_override") {
+      showSterlingOverridePhone(msg);
+      return;
+    }
     if (msg.type === "state") {
       state = msg.state;
       roster = msg.roster || roster;
@@ -289,6 +293,87 @@ function showPhoneToast(message) {
   el.textContent = message;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 3200);
+}
+
+let selectedSterlingOutfit = "";
+
+function isEndOfGamePhone() {
+  if (!state || state.mode === "lobby") return false;
+  if (state.mode === "awards") return true;
+  if (state.mode === "napkin" && state.napkin?.phase === "results") return true;
+  return state[state.mode]?.phase === "final";
+}
+
+function showSterlingOverridePhone(msg) {
+  document.getElementById("sterlingOverrideOverlay")?.remove();
+  haptic([60, 40, 60, 40, 120]);
+  const outfit = msg.outfit === "christmas" || msg.outfit === "franny" ? msg.outfit : "classic";
+  const outfitBadge =
+    outfit === "franny"
+      ? "🎀 FRANNY EDITION"
+      : outfit === "christmas"
+        ? "🎄 CHRISTMAS EDITION"
+        : "🕹️ CLASSIC EDITION";
+  const gifSrc = `/art/sterling_dance_${outfit}.gif`;
+  const overlay = document.createElement("div");
+  overlay.id = "sterlingOverrideOverlay";
+  overlay.className = "sterling-override-overlay phone-mode";
+  overlay.innerHTML = `
+    <div class="sterling-override-card ${outfit}">
+      <div class="sterling-siren-bar pixel-font">🚨 RESULTS OVERTURNED 🚨</div>
+      <div class="pixel-font sterling-override-title">${esc(msg.headline || "FINE. STERLING WINS.")}</div>
+      <div class="sterling-override-sub">${esc(msg.subline || "Sterling was complaining again, so management awarded him 1st Place.")}</div>
+      <div class="sterling-dance-frame">
+        <img class="pixel-img sterling-dance-gif" src="${gifSrc}" alt="Sterling Victory Dance" />
+        <div class="sterling-outfit-tag pixel-font">${outfitBadge}</div>
+      </div>
+      <button id="btnDismissSterlingPhone" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">👑 Fine, Continue</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector("#btnDismissSterlingPhone")?.addEventListener("click", () => {
+    overlay.remove();
+  });
+}
+
+function appendAndrewSterlingOverride(me) {
+  if (!me || me.characterId !== "andrew" || !isEndOfGamePhone()) return;
+  if (!selectedSterlingOutfit) {
+    selectedSterlingOutfit = state?.christmasMode ? "christmas" : state?.pinkMode ? "franny" : "classic";
+  }
+  const panel = document.createElement("div");
+  panel.className = "arcade-panel sterling-secret-panel";
+  panel.innerHTML = `
+    <div class="pixel-font" style="font-size:0.62rem; color:#fca5a5; letter-spacing:0.04em; margin-bottom:8px;">
+      🚨 SECRET OVERRIDE • ANDREW ONLY
+    </div>
+    <div style="font-size:0.86rem; color:#e2e8f0; margin-bottom:8px;">
+      Sterling throwing a fit? Pick his victory dance outfit:
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:10px;">
+      <button type="button" data-sterling-outfit="classic" class="btn btn-sm ${selectedSterlingOutfit === "classic" ? "btn-green" : "btn-ghost"}">🕹️ Classic</button>
+      <button type="button" data-sterling-outfit="christmas" class="btn btn-sm ${selectedSterlingOutfit === "christmas" ? "btn-gold" : "btn-ghost"}">🎄 Xmas</button>
+      <button type="button" data-sterling-outfit="franny" class="btn btn-sm ${selectedSterlingOutfit === "franny" ? "btn-pink" : "btn-ghost"}">🎀 Franny</button>
+    </div>
+    <button type="button" id="btnTriggerSterlingOverride" class="btn btn-pink btn-lg" style="width:100%; font-size:0.82rem; border-color:#fde047;">
+      😤 STERLING'S COMPLAINING — FINE, HE WINS!
+    </button>
+  `;
+  app.appendChild(panel);
+  panel.querySelectorAll("[data-sterling-outfit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedSterlingOutfit = btn.dataset.sterlingOutfit;
+      panel.querySelectorAll("[data-sterling-outfit]").forEach((b) => {
+        const val = b.dataset.sterlingOutfit;
+        const active = val === selectedSterlingOutfit;
+        b.className = `btn btn-sm ${active ? (val === "franny" ? "btn-pink" : val === "christmas" ? "btn-gold" : "btn-green") : "btn-ghost"}`;
+      });
+    });
+  });
+  panel.querySelector("#btnTriggerSterlingOverride")?.addEventListener("click", () => {
+    haptic([35, 30, 50]);
+    send({ type: "sterling_override", outfit: selectedSterlingOutfit || "classic" });
+  });
 }
 
 function showCarlPhoneAmbush(fromName) {
@@ -3187,6 +3272,7 @@ function render() {
       </div>
     `;
     appendReactionAndPowerupBar(me);
+  appendAndrewSterlingOverride(me);
     return;
   }
 
@@ -3206,6 +3292,7 @@ function render() {
   else if (state.mode === "awards") renderPhoneAwards(me);
 
   appendReactionAndPowerupBar(me);
+  appendAndrewSterlingOverride(me);
 
   document.getElementById("btnSwitchChar")?.addEventListener("click", () => {
     arcadeAudio.play("back");

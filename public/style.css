@@ -2380,3 +2380,111 @@ body.christmas-theme-mode .ready-stamp {
   pointer-events: none;
   animation: pulse 0.8s infinite alternate;
 }
+
+/* ---- SECRET ANDREW-ONLY STERLING VICTORY OVERRIDE ---- */
+.sterling-secret-panel {
+  margin-top: 12px;
+  padding: 12px;
+  border-color: rgba(248, 113, 113, 0.85) !important;
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.55), rgba(30, 15, 45, 0.88)) !important;
+  text-align: center;
+}
+
+.sterling-override-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(8, 6, 20, 0.9);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.sterling-override-card {
+  width: min(680px, 95vw);
+  background: linear-gradient(180deg, #1e1b4b, #0f172a);
+  border: 4px solid #facc15;
+  border-radius: 22px;
+  padding: 20px 22px;
+  text-align: center;
+  box-shadow: 0 0 50px rgba(250, 204, 21, 0.45), 0 20px 60px rgba(0, 0, 0, 0.7);
+  animation: popIn 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.sterling-override-card.franny {
+  background: linear-gradient(180deg, #831843, #4c0519);
+  border-color: #f472b6;
+  box-shadow: 0 0 55px rgba(244, 114, 182, 0.6), 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.sterling-override-card.christmas {
+  background: linear-gradient(180deg, #14532d, #450a0a);
+  border-color: #fde047;
+  box-shadow: 0 0 55px rgba(34, 197, 94, 0.5), 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.sterling-siren-bar {
+  display: inline-block;
+  background: linear-gradient(90deg, #dc2626, #f97316, #dc2626);
+  color: #fff;
+  font-size: clamp(0.62rem, 1.4vw, 0.82rem);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #fde047;
+  margin-bottom: 10px;
+  animation: pulse 0.55s infinite alternate;
+}
+
+.sterling-override-title {
+  font-size: clamp(1.15rem, 3.2vw, 2.05rem);
+  color: #fde047;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.65);
+  margin: 4px 0 8px;
+  line-height: 1.3;
+}
+
+.sterling-override-sub {
+  font-size: clamp(0.95rem, 1.8vw, 1.18rem);
+  color: #f1f5f9;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.sterling-dance-frame {
+  position: relative;
+  display: inline-block;
+  border: 4px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  background: #000;
+}
+
+.sterling-dance-gif {
+  display: block;
+  width: min(340px, 72vw);
+  height: min(340px, 72vw);
+  object-fit: cover;
+}
+
+.sterling-override-overlay.phone-mode .sterling-dance-gif {
+  width: min(260px, 68vw);
+  height: min(260px, 68vw);
+}
+
+.sterling-outfit-tag {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.86);
+  color: #fde047;
+  font-size: 0.58rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(250, 204, 21, 0.7);
+  white-space: nowrap;
+}
