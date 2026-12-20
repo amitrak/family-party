@@ -1232,9 +1232,8 @@ export class PartyRoom extends DurableObject<{
             ],
           },
           andrew: {
-            gifSrc: "/avatars/andrew_christmas.jpg",
+            gifSrc: "/art/andrew_dance_christmas.gif",
             fallbackImg: "/avatars/andrew_christmas.jpg",
-            useFallbackDance: true,
             news: "🚨 DEVELOPER ABUSE OF POWER: ANDREW RIGGED HIS OWN GAME AND DECLARED HIMSELF WINNER",
             lines: [
               {
