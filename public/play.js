@@ -1052,11 +1052,26 @@ function renderPhoneGamePicker() {
 let napkinAutoSubmitTimer = null;
 let napkinCountdownInterval = null;
 let napkinDraftDebounce = null;
+let phoneAutoSubmitTimer = null;
 
 function clearNapkinTimers() {
   if (napkinAutoSubmitTimer) { clearTimeout(napkinAutoSubmitTimer); napkinAutoSubmitTimer = null; }
   if (napkinCountdownInterval) { clearInterval(napkinCountdownInterval); napkinCountdownInterval = null; }
   if (napkinDraftDebounce) { clearTimeout(napkinDraftDebounce); napkinDraftDebounce = null; }
+}
+
+function clearPhoneAutoSubmit() {
+  if (phoneAutoSubmitTimer) { clearTimeout(phoneAutoSubmitTimer); phoneAutoSubmitTimer = null; }
+}
+
+function schedulePhoneAutoSubmit(deadline, fn, leadMs = 1300) {
+  clearPhoneAutoSubmit();
+  if (!deadline) return;
+  const delay = Math.max(500, deadline - Date.now() - leadMs);
+  phoneAutoSubmitTimer = setTimeout(() => {
+    phoneAutoSubmitTimer = null;
+    try { fn(); } catch {}
+  }, delay);
 }
 
 function renderPhoneNapkin(me) {
@@ -1845,16 +1860,21 @@ function renderPhoneBlankout(me) {
       </div>
     `;
 
-    const submitBlank = () => {
-      const text = document.getElementById("blankInput").value.trim();
+    let blankSent = false;
+    const submitBlank = (isAuto = false) => {
+      if (blankSent) return;
+      const text = document.getElementById("blankInput")?.value.trim() || "";
       if (!text) return;
-      arcadeAudio.play("lock");
+      blankSent = true;
+      clearPhoneAutoSubmit();
+      if (!isAuto) arcadeAudio.play("lock");
       send({ type: "blankout_submit", matchupId: myMu.id, text });
     };
-    document.getElementById("btnSubmitBlank").addEventListener("click", submitBlank);
+    document.getElementById("btnSubmitBlank").addEventListener("click", () => submitBlank(false));
     document.getElementById("blankInput")?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") submitBlank();
+      if (e.key === "Enter") submitBlank(false);
     });
+    schedulePhoneAutoSubmit(b.deadline, () => submitBlank(true));
 
     document.querySelectorAll("[data-chip]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2725,9 +2745,14 @@ function renderPhoneTelephone(me) {
         </div>
       `;
       const inp = document.getElementById("tpPhraseInput");
-      const submitPhrase = () => {
-        const val = inp.value.trim();
+      let phraseSent = false;
+      const submitPhrase = (isAuto = false) => {
+        if (phraseSent) return;
+        let val = inp?.value.trim() || "";
+        if (!val && isAuto) val = ideas[0] || "A mysterious llama";
         if (!val) return;
+        phraseSent = true;
+        clearPhoneAutoSubmit();
         send({ type: "telephone_write", text: val });
       };
       document.querySelectorAll("[data-tp-idea]").forEach((btn) => {
@@ -2735,8 +2760,9 @@ function renderPhoneTelephone(me) {
           inp.value = btn.dataset.tpIdea;
         });
       });
-      document.getElementById("btnTpWrite")?.addEventListener("click", submitPhrase);
-      inp?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitPhrase(); });
+      document.getElementById("btnTpWrite")?.addEventListener("click", () => submitPhrase(false));
+      inp?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitPhrase(false); });
+      schedulePhoneAutoSubmit(tp.deadline, () => submitPhrase(true));
       return;
     }
     app.innerHTML = `
@@ -2784,11 +2810,17 @@ function renderPhoneTelephone(me) {
         </div>
       `;
       setupNapkinCanvas(null, "");
-      document.getElementById("btnTpDraw")?.addEventListener("click", () => {
+      let tpDrawSent = false;
+      const submitTpDraw = () => {
+        if (tpDrawSent) return;
         const canvas = document.getElementById("napkinCanvas");
         if (!canvas) return;
+        tpDrawSent = true;
+        clearPhoneAutoSubmit();
         send({ type: "telephone_draw", imageData: exportCanvasJpeg(canvas) });
-      });
+      };
+      document.getElementById("btnTpDraw")?.addEventListener("click", submitTpDraw);
+      schedulePhoneAutoSubmit(tp.deadline, submitTpDraw, 1500);
       return;
     }
     app.innerHTML = `
@@ -2816,13 +2848,18 @@ function renderPhoneTelephone(me) {
           <button id="btnTpGuess" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">LOCK IN GUESS ▶</button>
         </div>
       `;
+      let guessSent = false;
       const submitGuess = () => {
-        const val = document.getElementById("tpGuessInput").value.trim();
+        if (guessSent) return;
+        const val = document.getElementById("tpGuessInput")?.value.trim() || "";
         if (!val) return;
+        guessSent = true;
+        clearPhoneAutoSubmit();
         send({ type: "telephone_guess", text: val });
       };
       document.getElementById("btnTpGuess")?.addEventListener("click", submitGuess);
       document.getElementById("tpGuessInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitGuess(); });
+      schedulePhoneAutoSubmit(tp.deadline, submitGuess);
       return;
     }
     app.innerHTML = `
@@ -2909,9 +2946,13 @@ function renderPhoneCaption(me) {
         <button id="btnCpSubmit" class="btn btn-gold btn-lg" style="width:100%; margin-top:12px;">SEND CARL CAPTION ▶</button>
       </div>
     `;
+    let capSent = false;
     const submitCap = () => {
-      const val = document.getElementById("cpInput").value.trim();
+      if (capSent) return;
+      const val = document.getElementById("cpInput")?.value.trim() || "";
       if (!val) return;
+      capSent = true;
+      clearPhoneAutoSubmit();
       send({ type: "caption_submit", text: val });
     };
     document.querySelectorAll("[data-cp-chip]").forEach((btn) => {
@@ -2922,6 +2963,7 @@ function renderPhoneCaption(me) {
     });
     document.getElementById("btnCpSubmit")?.addEventListener("click", submitCap);
     document.getElementById("cpInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitCap(); });
+    schedulePhoneAutoSubmit(cp.deadline, submitCap);
     return;
   }
 
@@ -3008,13 +3050,18 @@ function renderPhoneFibbage(me) {
       inp.value = decoys[decoyIdx % decoys.length];
       decoyIdx += 1;
     });
+    let lieSent = false;
     const submitLie = () => {
-      const val = inp.value.trim();
+      if (lieSent) return;
+      const val = inp?.value.trim() || "";
       if (!val) return;
+      lieSent = true;
+      clearPhoneAutoSubmit();
       send({ type: "fibbage_lie", text: val });
     };
     document.getElementById("btnFbSubmit")?.addEventListener("click", submitLie);
     inp?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitLie(); });
+    schedulePhoneAutoSubmit(fb.deadline, submitLie);
     return;
   }
 
@@ -3118,20 +3165,31 @@ function renderPhoneTwoTruths(me) {
         document.getElementById("ttT2").value = set[1];
         document.getElementById("ttLie").value = set[2];
       });
-      const submitTt = () => {
-        const truth1 = document.getElementById("ttT1").value.trim();
-        const truth2 = document.getElementById("ttT2").value.trim();
-        const lie = document.getElementById("ttLie").value.trim();
-        if (!truth1 || !truth2 || !lie) {
+      let ttSent = false;
+      const submitTt = (isAuto = false) => {
+        if (ttSent) return;
+        let truth1 = document.getElementById("ttT1")?.value.trim() || "";
+        let truth2 = document.getElementById("ttT2")?.value.trim() || "";
+        let lie = document.getElementById("ttLie")?.value.trim() || "";
+        if (isAuto) {
+          const fallback = sampleSets[0];
+          if (!truth1 && !truth2 && !lie) return;
+          if (!truth1) truth1 = fallback[0];
+          if (!truth2) truth2 = fallback[1];
+          if (!lie) lie = fallback[2];
+        } else if (!truth1 || !truth2 || !lie) {
           showPhoneToast("Fill in all 3 lines (or tap 🎲 Ideas)!");
           return;
         }
+        ttSent = true;
+        clearPhoneAutoSubmit();
         send({ type: "twotruths_submit", truth1, truth2, lie });
       };
-      document.getElementById("btnTtSubmit")?.addEventListener("click", submitTt);
+      document.getElementById("btnTtSubmit")?.addEventListener("click", () => submitTt(false));
       document.getElementById("ttT1")?.addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("ttT2")?.focus(); });
       document.getElementById("ttT2")?.addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("ttLie")?.focus(); });
-      document.getElementById("ttLie")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitTt(); });
+      document.getElementById("ttLie")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitTt(false); });
+      schedulePhoneAutoSubmit(tt.deadline, () => submitTt(true));
       return;
     }
 
@@ -3413,6 +3471,8 @@ function render() {
     return;
   }
 
+  clearPhoneAutoSubmit();
+  if (state.mode !== "napkin") clearNapkinTimers();
   if (state.mode === "lobby") renderPhoneLobby(me);
   else if (state.mode === "napkin") renderPhoneNapkin(me);
   else if (state.mode === "trivia") renderPhoneTrivia(me);
