@@ -3174,6 +3174,9 @@ function renderPhoneHotTakes(me) {
         <div class="pixel-font" style="color:#fb923c; font-size:0.74rem; margin-bottom:8px;">
           🔥 HOT TAKE (${ht.roundIndex + 1}/${ht.totalRounds})
         </div>
+        <div style="font-size:0.86rem; color:#fed7aa; background:rgba(251,146,60,0.16); border:1px solid rgba(251,146,60,0.4); border-radius:10px; padding:7px 10px; margin-bottom:12px; line-height:1.3;">
+          🧠 <strong>Read the room!</strong> Match the majority (<strong>+400</strong>) — or gamble as the <strong>ONLY rebel (+600)</strong>!
+        </div>
         <div style="font-size:1.2rem; font-weight:800; margin-bottom:14px; line-height:1.3;">${esc(p?.question || "")}</div>
         <div style="display:flex; flex-direction:column; gap:12px;">
           <button class="btn btn-cyan btn-lg" data-ht-side="yes" style="width:100%; padding:18px; font-size:1.15rem;">
@@ -3196,12 +3199,21 @@ function renderPhoneHotTakes(me) {
   }
 
   const pts = ht.lastPoints?.[playerId] || 0;
+  let revealHeading = "LOCKED IN!";
+  if (ht.phase === "final") {
+    revealHeading = "HOT TAKES COMPLETE!";
+  } else if (ht.phase === "reveal") {
+    if (ht.verdict === "split") revealHeading = `⚖️ 50/50 SPLIT! +${pts}!`;
+    else if (ht.verdict === "rebel" && pts >= 600) revealHeading = `🏴‍☠️ LONE REBEL! +${pts}!`;
+    else if (pts > 0) revealHeading = `🔥 MAJORITY! +${pts}!`;
+    else revealHeading = "😬 OUTVOTED! DEFEND YOURSELF!";
+  }
   app.innerHTML = `
     ${renderPlayerHeader(me)}
     <div class="arcade-panel" style="padding:24px; text-align:center;">
       <div style="font-size:2.6rem;">🔥</div>
       <div class="pixel-font" style="color:var(--neon-gold); font-size:0.9rem; margin:10px 0;">
-        ${ht.phase === "final" ? "HOT TAKES COMPLETE!" : ht.phase === "reveal" ? (pts > 0 ? `+${pts} POINTS!` : "OUTVOTED!") : "LOCKED IN!"}
+        ${revealHeading}
       </div>
       ${
         me.isVip && (ht.phase === "reveal" || ht.phase === "final")

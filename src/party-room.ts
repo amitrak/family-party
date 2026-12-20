@@ -4036,7 +4036,11 @@ export class PartyRoom extends DurableObject<{
       lastPoints: {},
     };
     await this.ctx.storage.setAlarm(deadline);
-    this.emit("hottakes_start", "start", `Hot Take Showdown! Pick your side! ${prompts[0].question}`);
+    this.emit(
+      "hottakes_start",
+      "start",
+      `Hot Take Showdown! Match the majority to score, or stand completely alone as the lone rebel for a bonus. ${prompts[0].question}`
+    );
     await this.persist();
     this.broadcast();
   }

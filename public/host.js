@@ -3250,13 +3250,21 @@ function renderHotTakes() {
   const noPct = 100 - yesPct;
 
   let verdictBanner = "";
+  let debateCallout = "";
   if (isReveal) {
     if (ht.verdict === "split") {
-      verdictBanner = `<div id="htVerdictBanner" class="rivalry-banner ${freshReveal ? "reveal-hidden" : ""}">⚖️ PERFECT 50/50 SPLIT! CHAOS BONUS FOR EVERYONE!</div>`;
+      verdictBanner = `<div id="htVerdictBanner" class="rivalry-banner ${freshReveal ? "reveal-hidden" : ""}">⚖️ PERFECT 50/50 SPLIT! CHAOS BONUS FOR EVERYONE (+500)!</div>`;
+      debateCallout = `🗣️ The couch is split right down the middle — argue it out!`;
     } else if (ht.verdict === "rebel" && ht.rebelName) {
-      verdictBanner = `<div id="htVerdictBanner" class="rivalry-banner ${freshReveal ? "reveal-hidden" : ""}">🏴‍☠️ LONE REBEL! ${esc(ht.rebelName)} stood alone &amp; stole the BOLDNESS BONUS!</div>`;
+      verdictBanner = `<div id="htVerdictBanner" class="rivalry-banner ${freshReveal ? "reveal-hidden" : ""}">🏴‍☠️ LONE REBEL! ${esc(ht.rebelName)} stood alone &amp; stole +600!</div>`;
+      debateCallout = `🎤 ${esc(ht.rebelName)}, defend this unhinged take to the room!`;
     } else {
-      verdictBanner = `<div id="htVerdictBanner" class="rivalry-banner ${freshReveal ? "reveal-hidden" : ""}">🔥 THE FAMILY HAS SPOKEN! Majority wins!</div>`;
+      const losers = ht.verdict === "yes" ? noPlayers : yesPlayers;
+      const isUnanimous = losers.length === 0 && totalV > 0;
+      verdictBanner = `<div id="htVerdictBanner" class="rivalry-banner ${freshReveal ? "reveal-hidden" : ""}">${isUnanimous ? "🤝 100% UNANIMOUS! Everyone gets +400!" : "🔥 MAJORITY WINS (+400)! Outvoted side gets 0!"}</div>`;
+      debateCallout = isUnanimous
+        ? `😴 Zero controversy! Everyone agreed!`
+        : `🎤 ${losers.map((l) => esc(l.name)).join(" & ")}, explain yourselves!`;
     }
   }
 
@@ -3269,11 +3277,20 @@ function renderHotTakes() {
         ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span class="pixel-font" style="color:#4ade80; font-size:0.85rem;">VERDICT IN!</span>`}
       </div>
 
+      ${
+        !isReveal
+          ? `<div style="padding:8px 16px; border-radius:999px; background:rgba(251,146,60,0.16); border:2px solid rgba(251,146,60,0.45); font-size:0.95rem; font-weight:700; color:#fed7aa; max-width:880px;">
+               🧠 <strong>READ THE ROOM:</strong> Match the Majority (<strong>+400</strong>) • Be the ONLY Rebel (<strong>+600 🏴‍☠️</strong>) • 50/50 Split (<strong>+500 ALL</strong>)
+             </div>`
+          : ""
+      }
+
       <div style="font-size:clamp(1.45rem, 3vw, 2.25rem); font-weight:800; max-width:860px; line-height:1.25;">
         ${esc(p?.question || "")}
       </div>
 
       ${verdictBanner}
+      ${debateCallout ? `<div style="font-size:1.1rem; font-weight:800; color:#fde047;">${debateCallout}</div>` : ""}
 
       ${
         isReveal
@@ -3308,12 +3325,6 @@ function renderHotTakes() {
           }
         </div>
       </div>
-
-      ${
-        !isReveal
-          ? `<div style="font-size:0.98rem; color:var(--text-dim);">Majority = <strong>+400</strong> • Exact 50/50 Split = <strong>+500 ALL</strong> • Sole Rebel = <strong>+600 🏴‍☠️</strong></div>`
-          : ""
-      }
 
       <div class="player-status-strip">
         ${players
