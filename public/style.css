@@ -524,7 +524,7 @@ body::after {
 .yt-stage-wrap {
   position: relative;
   width: 100%;
-  max-width: 720px;
+  max-width: 960px;
   aspect-ratio: 16 / 9;
   border-radius: 16px;
   overflow: hidden;
@@ -2093,6 +2093,21 @@ body.christmas-theme-mode .ready-stamp {
 
 .caption-compact-strip {
   gap: 8px;
+}
+
+.tp-reveal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr 1fr;
+  gap: 18px;
+  width: 100%;
+  max-width: 1280px;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .tp-reveal-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .caption-tv-stage {

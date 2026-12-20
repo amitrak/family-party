@@ -2475,7 +2475,7 @@ function renderXmasClips() {
 
       ${
         isReveal
-          ? `<div id="mcFunFact" class="${freshReveal ? "reveal-hidden" : ""}" style="background:rgba(74,222,128,0.16); border:2px solid var(--neon-green); padding:12px 20px; border-radius:12px; font-size:1.15rem; max-width:820px;">
+          ? `<div id="mcFunFact" class="${freshReveal ? "reveal-hidden" : ""}" style="background:rgba(74,222,128,0.16); border:2px solid var(--neon-green); padding:14px 22px; border-radius:12px; font-size:1.25rem; font-weight:700; max-width:940px;">
               🎄 ${esc(q.funFact)}
             </div>`
           : ""
@@ -2547,7 +2547,15 @@ function renderMostLikely() {
         ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span id="mlStatusBadge" class="pixel-font" style="color:var(--neon-gold); font-size:0.85rem;">${freshReveal ? "🥁 DRUMROLL..." : m.totalSplit ? "TOTAL SPLIT!" : m.unanimous ? "🧠 HIVEMIND!" : "CROWNED!"}</span>`}
       </div>
 
-      <div style="font-size:clamp(1.45rem, 2.8vw, 2.2rem); font-weight:700; max-width:860px; line-height:1.25;">
+      ${
+        !isReveal
+          ? `<div style="padding:8px 18px; border-radius:999px; background:rgba(236,72,153,0.16); border:2px solid rgba(236,72,153,0.45); font-size:1.05rem; font-weight:800; color:#fbcfe8;">
+               🎯 Match the Crowd <strong>+300</strong> • 🔥 2X Double Down
+             </div>`
+          : ""
+      }
+
+      <div style="font-size:clamp(1.65rem, 3.2vw, 2.45rem); font-weight:800; max-width:1020px; line-height:1.22;">
         "${esc(prompt)}"
       </div>
 
@@ -2593,11 +2601,7 @@ function renderMostLikely() {
           </div>
         </div>
       `
-          : `
-        <div style="color:var(--text-dim); font-size:1.15rem;">
-          Guess who the <strong>REST OF THE FAMILY</strong> will pick #1! Match the crowd for <strong>+300 pts</strong> (or 🔥 2X Double Down)!
-        </div>
-      `
+          : ""
       }
 
       <div class="player-status-strip">
@@ -2668,9 +2672,9 @@ function renderBargain() {
         ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span class="pixel-font" style="color:var(--neon-green); font-size:0.85rem;">PRICE REVEALED!</span>`}
       </div>
 
-      <div style="font-size:3.6rem; line-height:1;">${item.emoji}</div>
-      <div style="font-size:clamp(1.4rem, 2.6vw, 2rem); font-weight:700; max-width:860px;">${esc(item.item)}</div>
-      <div style="color:var(--text-dim); font-size:1.15rem; margin-top:-10px;">${esc(item.description)}</div>
+      <div style="font-size:3.8rem; line-height:1;">${item.emoji}</div>
+      <div style="font-size:clamp(1.6rem, 3vw, 2.35rem); font-weight:800; max-width:980px;">${esc(item.item)}</div>
+      <div style="color:var(--text-dim); font-size:1.25rem; margin-top:-8px;">${esc(item.description)}</div>
 
       <div class="trivia-grid">
         ${item.choices
@@ -2697,7 +2701,7 @@ function renderBargain() {
 
       ${
         isReveal
-          ? `<div id="mcFunFact" class="${freshReveal ? "reveal-hidden" : ""}" style="background:rgba(245,158,11,0.18); border:2px solid #f59e0b; padding:12px 20px; border-radius:12px; font-size:1.15rem; max-width:820px;">
+          ? `<div id="mcFunFact" class="${freshReveal ? "reveal-hidden" : ""}" style="background:rgba(245,158,11,0.18); border:2px solid #f59e0b; padding:14px 22px; border-radius:12px; font-size:1.25rem; font-weight:700; max-width:940px;">
               🌻 ${esc(item.gjoNote)}
             </div>`
           : ""
@@ -2771,18 +2775,18 @@ function renderTelephone() {
         <div class="pixel-font" style="color:var(--neon-gold); font-size:0.85rem;">
           📞 TELEPHONE CHAIN ${tp.revealIndex + 1} OF ${tp.chains.length}
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; width:100%; max-width:1040px; align-items:center;">
-          <div class="arcade-panel ${freshReveal ? "reveal-shown" : ""}" data-tp-beat="1" style="padding:18px; border-color:var(--neon-cyan);">
-            <div style="font-size:0.82rem; color:var(--text-dim); margin-bottom:6px;">✍️ ${esc(owner?.name || "Player")} WROTE:</div>
-            <div style="font-size:1.3rem; font-weight:800; color:#fff;">"${esc(c?.prompt || "")}"</div>
+        <div class="tp-reveal-grid">
+          <div class="arcade-panel ${freshReveal ? "reveal-shown" : ""}" data-tp-beat="1" style="padding:20px; border-color:var(--neon-cyan);">
+            <div style="font-size:0.95rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">✍️ ${esc(owner?.name || "Player")} WROTE:</div>
+            <div style="font-size:clamp(1.35rem, 2.2vw, 1.8rem); font-weight:800; color:#fff; line-height:1.25;">"${esc(c?.prompt || "")}"</div>
           </div>
-          <div class="napkin-frame ${freshReveal ? "reveal-hidden" : ""}" data-tp-beat="2" style="padding:8px;">
-            ${c?.drawing ? `<img src="${c.drawing}" alt="Telephone drawing" style="width:100%; border-radius:8px; display:block;" />` : `<div style="padding:40px; color:#64748b;">(No drawing!)</div>`}
-            <div style="color:#1e293b; font-weight:700; font-size:0.85rem; margin-top:4px;">🖍️ Drawn by ${esc(drawer?.name || "Artist")}</div>
+          <div class="napkin-frame ${freshReveal ? "reveal-hidden" : ""}" data-tp-beat="2" style="padding:10px; max-width:100%;">
+            ${c?.drawing ? `<img src="${c.drawing}" alt="Telephone drawing" style="width:100%; max-height:56vh; object-fit:contain; border-radius:8px; display:block;" />` : `<div style="padding:40px; color:#64748b;">(No drawing!)</div>`}
+            <div style="color:#1e293b; font-weight:800; font-size:1.05rem; margin-top:6px;">🖍️ Drawn by ${esc(drawer?.name || "Artist")}</div>
           </div>
-          <div class="arcade-panel ${freshReveal ? "reveal-hidden" : ""}" data-tp-beat="3" style="padding:18px; border-color:var(--neon-pink);">
-            <div style="font-size:0.82rem; color:var(--text-dim); margin-bottom:6px;">🤔 ${esc(guesser?.name || "Guesser")} GUESSED:</div>
-            <div style="font-size:1.35rem; font-weight:800; color:var(--neon-gold);">"${esc(c?.guess || "")}"</div>
+          <div class="arcade-panel ${freshReveal ? "reveal-hidden" : ""}" data-tp-beat="3" style="padding:20px; border-color:var(--neon-pink);">
+            <div style="font-size:0.95rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">🤔 ${esc(guesser?.name || "Guesser")} GUESSED:</div>
+            <div style="font-size:clamp(1.35rem, 2.2vw, 1.85rem); font-weight:800; color:var(--neon-gold); line-height:1.25;">"${esc(c?.guess || "")}"</div>
           </div>
         </div>
         <button class="btn btn-gold btn-lg" id="btnTelephoneNext">
@@ -2813,8 +2817,7 @@ function renderTelephone() {
         <div class="player-status-strip">
           ${players.map((p) => renderAvatarChip(p, Boolean(tp.votes[p.id]))).join("")}
         </div>
-        ${renderLaughMeter()}
-        <button class="btn btn-ghost btn-sm" id="btnTelephoneNext">Finish Voting ▶</button>
+        <button class="btn btn-gold" id="btnTelephoneNext">Finish Voting ▶</button>
       </section>
     `;
   }
@@ -3152,11 +3155,11 @@ function renderTwoTruths() {
 
       ${
         tt.phase === "write"
-          ? `<div style="font-size:1.25rem; color:var(--text-dim); max-width:740px;">
-              <strong>${esc(spot?.name || "They")}</strong> is secretly writing <strong>2 Real Truths &amp; 1 Sneaky Lie</strong> on their phone! Watch their poker face! 😏
+          ? `<div style="font-size:1.45rem; font-weight:700; color:var(--text-dim); max-width:860px;">
+              <strong>${esc(spot?.name || "They")}</strong> is writing <strong>2 Truths &amp; 1 Lie</strong> — watch their poker face! 😏
             </div>`
           : `
-        <div style="display:flex; flex-direction:column; gap:12px; width:100%; max-width:860px;">
+        <div style="display:flex; flex-direction:column; gap:14px; width:100%; max-width:1020px;">
           ${tt.statements
             .map((s, idx) => {
               const voterObjs = Object.entries(tt.votes)
@@ -3165,8 +3168,8 @@ function renderTwoTruths() {
                 .filter(Boolean);
               const staticCls = !freshReveal && isReveal ? (s.isLie ? "reveal-lie-glow" : "reveal-truth-glow") : "";
               return `
-                <div class="quip-card ${staticCls}" data-tt-stmt="${esc(s.id)}" data-tt-lie="${s.isLie ? "1" : "0"}" style="padding:16px 20px; text-align:left; border-color:var(--border-pixel);">
-                  <div style="font-size:1.25rem; font-weight:800; color:#fff;">
+                <div class="quip-card ${staticCls}" data-tt-stmt="${esc(s.id)}" data-tt-lie="${s.isLie ? "1" : "0"}" style="padding:20px 24px; text-align:left; border-color:var(--border-pixel);">
+                  <div style="font-size:clamp(1.3rem, 2.2vw, 1.7rem); font-weight:800; color:#fff;">
                     <span style="color:var(--neon-gold); margin-right:8px;">${letters[idx]}.</span> "${esc(s.text)}"
                   </div>
                   ${

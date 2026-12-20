@@ -480,6 +480,7 @@ export class PartyRoom extends DurableObject<{
 }> {
   private state: RoomState | null = null;
   private napkinDrafts: Record<string, { title: string; tagline: string; imageData: string }> = {};
+  private telephoneDrafts: Record<string, string> = {};
 
   private pushNews(state: RoomState, headline: string): void {
     const clean = headline.replace(/\s+/g, " ").trim().slice(0, 120);
@@ -2218,6 +2219,17 @@ export class PartyRoom extends DurableObject<{
         return;
       }
 
+      case "telephone_draft": {
+        if (state.mode !== "telephone" || !state.telephone || state.telephone.phase !== "draw") return;
+        const playerId = String(msg.playerId || meta.playerId || "");
+        const rawImg = String(msg.imageData || "");
+        if (!playerId || !rawImg || rawImg.length > 180_000) return;
+        const chain = state.telephone.chains.find((c) => c.drawerId === playerId);
+        if (!chain || chain.drawing) return;
+        this.telephoneDrafts[playerId] = rawImg;
+        return;
+      }
+
       case "telephone_draw": {
         if (state.mode !== "telephone" || !state.telephone || state.telephone.phase !== "draw") return;
         const playerId = String(msg.playerId || meta.playerId || "");
@@ -3689,6 +3701,7 @@ export class PartyRoom extends DurableObject<{
 
   private async beginTelephoneDraw(state: RoomState): Promise<void> {
     if (!state.telephone) return;
+    this.telephoneDrafts = {};
     const fallbackPhrases = shuffle([
       "Crazy Carl selling a haunted cactus in Hemet",
       "Andrew refusing a Keurig pod in slow motion",
@@ -3720,6 +3733,13 @@ export class PartyRoom extends DurableObject<{
 
   private async beginTelephoneGuess(state: RoomState): Promise<void> {
     if (!state.telephone) return;
+    // Promote any unsent Telephone drawing drafts so nobody's sketch ever vanishes on timeout/skip!
+    for (const c of state.telephone.chains) {
+      if (!c.drawing && this.telephoneDrafts[c.drawerId]) {
+        c.drawing = this.telephoneDrafts[c.drawerId];
+      }
+    }
+    this.telephoneDrafts = {};
     state.telephone.phase = "guess";
     state.telephone.deadline = Date.now() + 25_000;
     await this.ctx.storage.setAlarm(state.telephone.deadline);

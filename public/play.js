@@ -266,6 +266,13 @@ function connectSocket() {
     }
     if (msg.type === "error") {
       phoneSubmitLock = false;
+      const taken = new Set(Object.values(state?.players || {}).map((p) => p.characterId));
+      document.querySelectorAll("[data-cp-vote], [data-fb-vote], [data-tt-vote], [data-ht-side]").forEach((b) => {
+        b.disabled = false;
+      });
+      document.querySelectorAll("[data-char]").forEach((b) => {
+        if (!taken.has(b.dataset.char)) b.disabled = false;
+      });
       showPhoneToast(msg.message);
       return;
     }
@@ -1049,6 +1056,7 @@ let napkinAutoSubmitTimer = null;
 let napkinCountdownInterval = null;
 let napkinDraftDebounce = null;
 let phoneAutoSubmitTimer = null;
+let phoneCountdownInterval = null;
 let phoneSubmitLock = false;
 
 function clearNapkinTimers() {
@@ -1059,6 +1067,24 @@ function clearNapkinTimers() {
 
 function clearPhoneAutoSubmit() {
   if (phoneAutoSubmitTimer) { clearTimeout(phoneAutoSubmitTimer); phoneAutoSubmitTimer = null; }
+  if (phoneCountdownInterval) { clearInterval(phoneCountdownInterval); phoneCountdownInterval = null; }
+}
+
+function mountPhoneCountdown(elId, deadline) {
+  if (phoneCountdownInterval) { clearInterval(phoneCountdownInterval); phoneCountdownInterval = null; }
+  if (!deadline) return;
+  const tick = () => {
+    const el = document.getElementById(elId);
+    if (!el) {
+      if (phoneCountdownInterval) { clearInterval(phoneCountdownInterval); phoneCountdownInterval = null; }
+      return;
+    }
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    el.textContent = `⏱ ${left}s`;
+    el.style.color = left <= 8 ? "#ef4444" : "var(--neon-gold)";
+  };
+  tick();
+  phoneCountdownInterval = setInterval(tick, 500);
 }
 
 function schedulePhoneAutoSubmit(deadline, fn, leadMs = 1300) {
@@ -1832,7 +1858,10 @@ function renderPhoneBlankout(me) {
     app.innerHTML = `
       ${renderPlayerHeader(me)}
       <div class="arcade-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
-        <div class="pixel-font" style="color:var(--neon-gold); font-size:0.75rem;">FILL IN THE BLANK:</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span class="pixel-font" style="color:var(--neon-gold); font-size:0.74rem;">FILL IN THE BLANK</span>
+          <span id="phoneBlankTimer" class="pixel-font" style="color:var(--neon-gold); font-size:0.74rem;">⏱</span>
+        </div>
         <div style="font-size:1.2rem; font-weight:700;">${esc(myMu.prompt)}</div>
 
         <input id="blankInput" class="input-arcade" maxlength="68" placeholder="Type your funny answer..." />
@@ -1870,6 +1899,7 @@ function renderPhoneBlankout(me) {
       if (e.key === "Enter") submitBlank(false);
     });
     schedulePhoneAutoSubmit(b.deadline, () => submitBlank(true));
+    mountPhoneCountdown("phoneBlankTimer", b.deadline);
 
     document.querySelectorAll("[data-chip]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2783,8 +2813,9 @@ function renderPhoneTelephone(me) {
       app.innerHTML = `
         ${renderPlayerHeader(me)}
         <div class="arcade-panel" style="padding:12px;">
-          <div class="pixel-font" style="color:var(--neon-gold); font-size:0.7rem; margin-bottom:4px;">
-            🖍️ DRAW THIS SECRET PHRASE:
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <span class="pixel-font" style="color:var(--neon-gold); font-size:0.7rem;">🖍️ DRAW THIS PHRASE</span>
+            <span id="phoneTpDrawTimer" class="pixel-font" style="color:var(--neon-gold); font-size:0.72rem;">⏱</span>
           </div>
           <div style="font-size:1.15rem; font-weight:800; color:#fff; margin-bottom:10px;">"${esc(myChain.prompt)}"</div>
           <div class="napkin-canvas-wrap">
@@ -2807,16 +2838,31 @@ function renderPhoneTelephone(me) {
       `;
       setupNapkinCanvas(null, "");
       let tpDrawSent = false;
+      let tpDraftTimer = null;
+      const scheduleTpDraft = () => {
+        if (tpDrawSent) return;
+        if (tpDraftTimer) clearTimeout(tpDraftTimer);
+        tpDraftTimer = setTimeout(() => {
+          const canvas = document.getElementById("napkinCanvas");
+          if (!canvas || tpDrawSent || state?.mode !== "telephone" || state?.telephone?.phase !== "draw") return;
+          send({ type: "telephone_draft", imageData: exportCanvasJpeg(canvas) });
+        }, 1800);
+      };
+      const tpCanvas = document.getElementById("napkinCanvas");
+      tpCanvas?.addEventListener("pointerup", scheduleTpDraft);
+      tpCanvas?.addEventListener("touchend", scheduleTpDraft, { passive: true });
       const submitTpDraw = () => {
         if (tpDrawSent) return;
         const canvas = document.getElementById("napkinCanvas");
         if (!canvas) return;
         tpDrawSent = true;
+        if (tpDraftTimer) clearTimeout(tpDraftTimer);
         clearPhoneAutoSubmit();
         send({ type: "telephone_draw", imageData: exportCanvasJpeg(canvas) });
       };
       document.getElementById("btnTpDraw")?.addEventListener("click", submitTpDraw);
       schedulePhoneAutoSubmit(tp.deadline, submitTpDraw, 1500);
+      mountPhoneCountdown("phoneTpDrawTimer", tp.deadline);
       return;
     }
     app.innerHTML = `
@@ -2925,8 +2971,9 @@ function renderPhoneCaption(me) {
     app.innerHTML = `
       ${renderPlayerHeader(me)}
       <div class="arcade-panel" style="padding:14px;">
-        <div class="pixel-font" style="color:var(--neon-gold); font-size:0.72rem; margin-bottom:8px;">
-          🖼️ CAPTION CARL (${cp.roundIndex + 1}/${cp.totalRounds})
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <span class="pixel-font" style="color:var(--neon-gold); font-size:0.72rem;">🖼️ CAPTION CARL (${cp.roundIndex + 1}/${cp.totalRounds})</span>
+          <span id="phoneCpTimer" class="pixel-font" style="color:var(--neon-gold); font-size:0.72rem;">⏱</span>
         </div>
         ${scene ? `<img class="pixel-img" src="${esc(scene.image)}" style="width:100%; border-radius:10px; border:3px solid var(--neon-gold); margin-bottom:8px;" />` : ""}
         <div style="font-size:0.9rem; color:var(--text-dim); margin-bottom:8px;">${esc(scene?.hint || "")}</div>
@@ -2958,6 +3005,7 @@ function renderPhoneCaption(me) {
     document.getElementById("btnCpSubmit")?.addEventListener("click", submitCap);
     document.getElementById("cpInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitCap(); });
     schedulePhoneAutoSubmit(cp.deadline, submitCap);
+    mountPhoneCountdown("phoneCpTimer", cp.deadline);
     return;
   }
 
@@ -3024,8 +3072,9 @@ function renderPhoneFibbage(me) {
     app.innerHTML = `
       ${renderPlayerHeader(me)}
       <div class="arcade-panel" style="padding:14px;">
-        <div class="pixel-font" style="color:var(--neon-cyan); font-size:0.72rem; margin-bottom:8px;">
-          🕵️ FAMILY FIBBAGE (${fb.roundIndex + 1}/${fb.totalRounds})
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <span class="pixel-font" style="color:var(--neon-cyan); font-size:0.72rem;">🕵️ FIBBAGE (${fb.roundIndex + 1}/${fb.totalRounds})</span>
+          <span id="phoneFbTimer" class="pixel-font" style="color:var(--neon-gold); font-size:0.72rem;">⏱</span>
         </div>
         <div style="font-size:1.08rem; font-weight:700; margin-bottom:10px; line-height:1.35;">${esc(q?.prompt || "")}</div>
         <div style="font-size:0.85rem; color:var(--text-dim); margin-bottom:8px;">
@@ -3055,6 +3104,7 @@ function renderPhoneFibbage(me) {
     document.getElementById("btnFbSubmit")?.addEventListener("click", submitLie);
     inp?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitLie(); });
     schedulePhoneAutoSubmit(fb.deadline, submitLie);
+    mountPhoneCountdown("phoneFbTimer", fb.deadline);
     return;
   }
 
