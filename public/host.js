@@ -46,15 +46,77 @@ function clearWalkonTimers() {
   walkonTimers = [];
 }
 
-const AMBIENT_GAZETTE_LINES = [
-  "WEATHER: 114°F IN HEMET • CRAZY CARL SPOTTED NEGOTIATING AT THE BUFFET",
-  "LOCAL ALERT: ONE OF ANDREW'S STRAY SOCKS DISCOVERED BEHIND THE COUCH",
-  "TECH WATCH: ALLEN DENIES SKYNET RUMORS FOR 4TH CONSECUTIVE WEEK",
-  "BARGAIN REPORT: G-JO SPOTS 70%-OFF THROW PILLOW FROM THREE MILES AWAY",
-  "COFFEE BULLETIN: ANDREW REFUSES KEURIG POD — DEMANDS SINGLE-ORIGIN POUR-OVER",
-  "TRAFFIC: STERLING'S E-BIKE CLOCKED AT MACH 2 DOWN THE DRIVEWAY",
-  "ROYAL DECREE: FRANNY DECLARES ALL LIVING-ROOM ITEMS LEGALLY PINK",
-  "TRAVEL DESK: DANIELLE RETURNS FROM OXFORD WITH SUSPICIOUSLY GOOD TEA HABITS",
+let danaPointWeatherLine = "🌊 DANA POINT WEATHER: 68°F & SUNNY • LIGHT HARBOR BREEZE • ZERO SEATTLE RAIN";
+let danaPointWeatherFetched = false;
+
+function fetchDanaPointWeather() {
+  if (danaPointWeatherFetched) return;
+  danaPointWeatherFetched = true;
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=33.4672&longitude=-117.6981&current=temperature_2m,weather_code&temperature_unit=fahrenheit")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const temp = Math.round(data?.current?.temperature_2m);
+      const code = Number(data?.current?.weather_code ?? 0);
+      if (!Number.isFinite(temp)) return;
+      const sky =
+        code === 0
+          ? "CLEAR & SUNNY"
+          : code <= 3
+            ? "PARTLY CLOUDY"
+            : code <= 48
+              ? "COASTAL MARINE LAYER"
+              : code <= 67
+                ? "RARE SOCAL RAIN"
+                : "BREEZY COASTAL SKIES";
+      danaPointWeatherLine = `🌊 DANA POINT WEATHER: ${temp}°F & ${sky} • HARBOR BREEZE OFF DOHENY`;
+      lastGazetteKey = "";
+      syncGazetteTicker();
+    })
+    .catch(() => {});
+}
+
+function getChristmasCountdownLine() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 11 = Dec
+  const day = now.getDate();
+  if (month === 11 && day === 25) {
+    return "🎄 MERRY CHRISTMAS FROM DANA POINT! SANTA'S SLEIGH LANDING CONFIRMED ON THE ROOF";
+  }
+  const targetYear = month === 11 && day > 25 ? year + 1 : year;
+  const xmas = new Date(targetYear, 11, 25, 0, 0, 0);
+  const diffMs = Math.max(0, xmas.getTime() - now.getTime());
+  const days = Math.floor(diffMs / 86_400_000);
+  const hours = Math.floor((diffMs % 86_400_000) / 3_600_000);
+  if (month === 11 && day === 24) {
+    return `🎄 CHRISTMAS EVE COUNTDOWN: ${hours} HRS UNTIL SANTA CLEARS ORANGE COUNTY AIRSPACE`;
+  }
+  if (days <= 14) {
+    return `🎄 CHRISTMAS COUNTDOWN: ${days}D ${hours}H UNTIL SANTA HITS DANA POINT`;
+  }
+  return `🎄 CHRISTMAS COUNTDOWN: ${days} DAYS UNTIL SANTA RETURNS TO DANA POINT`;
+}
+
+const HEMET_DISPATCH_LINES = [
+  "🌵 HEMET DISPATCH: UNMARKED WHITE VAN CIRCLING APPLEBEE'S FOR 14 HOURS — LOCALS ASSUME IT'S CARL",
+  "🌵 HEMET DISPATCH: CITY COUNCIL VOTES 4–1 TO STOP ASKING WHAT'S INSIDE THE LOCKED UNIT ON FLORIDA AVE",
+  "🌵 HEMET DISPATCH: STRANGE HUMMING REPORTED BEHIND THE STRIP MALL — CARL INSISTS IT'S JUST A FRIDGE",
+  "🌵 HEMET DISPATCH: PAWN SHOP REJECTS 'MINT CONDITION' 1989 TIMESHARE DEED WRITTEN ON A DENNY'S NAPKIN",
+  "🌵 HEMET DISPATCH: RESIDENT SWEARS HE SAW CARL SLAP A 'SOLD' SIGN ON A STRAY COYOTE AT DUSK",
+];
+
+const NORTH_POLE_PLAYER_LINES = [
+  { charId: "frances", line: "🎅 NORTH POLE UPDATE: ELVES RUNNING LOW ON PINK GLITTER PAPER FOR FRANNY'S GIFTS — EMERGENCY REFILL ORDERED" },
+  { charId: "sterling", line: "🎅 SANTA'S WORKSHOP: EXTRA BUBBLE WRAP ADDED TO STERLING'S E-BIKE GEAR — JUST IN CASE" },
+  { charId: "fiona", line: "🎅 NORTH POLE LOGISTICS: ELVES BAFFLED BY FIONA'S REQUEST FOR 'ONE FRIENDLY SPIDER AND A BALANCE BEAM'" },
+  { charId: "florence", line: "🎅 SANTA'S DESK: FLORENCE'S PRESENT PLACED ON TOP SO SHE DOESN'T UNWRAP EVERYONE ELSE'S FIRST" },
+  { charId: "andrew", line: "🎅 NORTH POLE ALERT: ELVES POLITELY DECLINED ANDREW'S OFFER TO DONATE 14 FREE GOOGLE WATER BOTTLES" },
+  { charId: "allen", line: "🎅 SANTA'S WORKBENCH: ALLEN'S GARAGE ALREADY HAS BETTER TOOLS THAN THE NORTH POLE — ELVES TAKING NOTES" },
+  { charId: "courtney", line: "🎅 NORTH POLE RADAR: COURTNEY'S CHRISTMAS LIGHTS VISIBLE AT 35,000 FT — RUDOLPH APPRECIATES THE RUNWAY" },
+  { charId: "londynn", line: "🎅 SANTA'S NICE LIST: LONDYNN'S GIFT WRAPPED IN DARK PURPLE WITH ZERO SMILING FAMILY PHOTOS REQUIRED" },
+  { charId: "gjo", line: "🎅 NORTH POLE UPDATE: G-JO ALREADY FOUND SANTA'S EXACT SLEIGH THROW BLANKET FOR 65% OFF AT POTTERY BARN" },
+  { charId: "gaby", line: "🎅 SANTA'S COFFEE BAR: ELVES BREWING EMERGENCY ESPRESSO FOR GABY BEFORE CHRISTMAS MORNING CHAOS" },
+  { charId: "danielle", line: "🎅 NORTH POLE TECH DESK: DANIELLE CONSULTED TO QUANTUM-OPTIMIZE SANTA'S ROUTE — RYAN TRACKING LIVE STATS" },
 ];
 
 function clearRevealChoreography() {
@@ -273,8 +335,22 @@ function syncGazetteTicker() {
     return;
   }
 
+  fetchDanaPointWeather();
+
   const liveLines = Array.isArray(state.newsFeed) ? state.newsFeed : [];
-  const combined = [...liveLines, ...AMBIENT_GAZETTE_LINES].slice(0, 12);
+  const connectedCharIds = new Set(Object.values(state.players || {}).map((p) => p.characterId));
+  const prioritizedNorthPole = [
+    ...NORTH_POLE_PLAYER_LINES.filter((x) => connectedCharIds.has(x.charId)),
+    ...NORTH_POLE_PLAYER_LINES.filter((x) => !connectedCharIds.has(x.charId)),
+  ].map((x) => x.line);
+
+  // Interleave Dana Point weather, live Christmas countdown, live game headlines, North Pole & Hemet dispatches
+  const interleaved = [danaPointWeatherLine, getChristmasCountdownLine(), ...liveLines.slice(0, 3)];
+  for (let i = 0; i < 5; i++) {
+    if (prioritizedNorthPole[i]) interleaved.push(prioritizedNorthPole[i]);
+    if (HEMET_DISPATCH_LINES[i]) interleaved.push(HEMET_DISPATCH_LINES[i]);
+  }
+  const combined = interleaved.slice(0, 14);
   const key = combined.join("|");
   if (existing && key === lastGazetteKey) return;
   lastGazetteKey = key;
@@ -287,9 +363,9 @@ function syncGazetteTicker() {
     .map((line) => `<span class="gazette-item">${esc(line)}</span><span class="gazette-sep">★</span>`)
     .join("");
   const totalChars = combined.reduce((sum, s) => sum + s.length, 0);
-  const scrollSec = Math.max(44, Math.round(totalChars * 0.085));
+  const scrollSec = Math.max(54, Math.round(totalChars * 0.085));
   el.innerHTML = `
-    <div class="gazette-label"><span class="gazette-live-dot"></span>📰 HEMET GAZETTE</div>
+    <div class="gazette-label"><span class="gazette-live-dot"></span>🌊 DANA POINT BULLETIN</div>
     <div class="gazette-track" style="animation-duration:${scrollSec}s;">${itemsHtml}${itemsHtml}</div>
   `;
   if (!existing) document.body.appendChild(el);
