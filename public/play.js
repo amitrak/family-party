@@ -605,8 +605,9 @@ function computeViewKey() {
   if (state.mode === "twotruths" && state.twotruths) {
     const tt = state.twotruths;
     const spotId = tt.spotlightOrder[tt.roundIndex];
+    const submitted = Boolean(tt.submitted?.[playerId]);
     const voted = Boolean(tt.votes[playerId]);
-    return `${vipPrefix}twotruths:${tt.phase}:r${tt.roundIndex}:s${spotId === playerId ? 1 : 0}:v${voted}:ca${me.carlAttackUsed ? 1 : 0}`;
+    return `${vipPrefix}twotruths:${tt.phase}:r${tt.roundIndex}:sub${submitted ? 1 : 0}:s${spotId === playerId ? 1 : 0}:v${voted}:ca${me.carlAttackUsed ? 1 : 0}`;
   }
   if (state.mode === "hottakes" && state.hottakes) {
     const ht = state.hottakes;
@@ -3176,7 +3177,8 @@ function renderPhoneTwoTruths(me) {
   const isSpot = spotId === playerId;
 
   if (tt.phase === "write") {
-    if (isSpot) {
+    const alreadySubmitted = Boolean(tt.submitted?.[playerId]);
+    if (!alreadySubmitted) {
       const sampleSets = [
         ["I secretly love eating cold pizza for breakfast", "I have stayed awake past 3 AM this year", "I once got chased by an angry flamingo"],
         ["I know every word to a classic 80s song", "I have accidentally texted the wrong person", "I speak fluent pirate to Bernice"],
@@ -3185,18 +3187,19 @@ function renderPhoneTwoTruths(me) {
       app.innerHTML = `
         ${renderPlayerHeader(me)}
         <div class="arcade-panel" style="padding:14px; display:flex; flex-direction:column; gap:8px;">
-          <div class="pixel-font" style="color:var(--neon-pink); font-size:0.72rem;">
-            🎭 YOU'RE IN THE SPOTLIGHT!
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="pixel-font" style="color:var(--neon-pink); font-size:0.72rem;">🎭 YOUR 2 TRUTHS &amp; A LIE</span>
+            <span id="phoneTtTimer" class="pixel-font" style="color:var(--neon-gold); font-size:0.74rem;">⏱ 90s</span>
           </div>
           <div style="font-size:0.86rem; color:var(--text-dim);">
-            Write <strong>2 TRUE facts</strong> about yourself &amp; <strong>1 SNEAKY LIE</strong> (we'll shuffle them!):
+            Write <strong>2 TRUE facts</strong> about yourself &amp; <strong>1 SNEAKY LIE</strong> (everyone writes at once!):
           </div>
           <input id="ttT1" class="input-arcade" maxlength="80" placeholder="✅ Real Truth #1..." />
           <input id="ttT2" class="input-arcade" maxlength="80" placeholder="✅ Real Truth #2..." />
           <input id="ttLie" class="input-arcade" maxlength="80" placeholder="🤥 Your Sneaky Lie..." style="border-color:#ef4444;" />
           <div style="display:flex; gap:8px; margin-top:4px;">
             <button id="btnTtFill" class="btn btn-pink btn-sm" style="flex:0 0 auto;">🎲 Ideas</button>
-            <button id="btnTtSubmit" class="btn btn-gold" style="flex:1;">SEND TO TV ▶</button>
+            <button id="btnTtSubmit" class="btn btn-gold" style="flex:1;">LOCK IN ▶</button>
           </div>
         </div>
       `;
@@ -3232,19 +3235,22 @@ function renderPhoneTwoTruths(me) {
       document.getElementById("ttT2")?.addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("ttLie")?.focus(); });
       document.getElementById("ttLie")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitTt(false); });
       schedulePhoneAutoSubmit(tt.deadline, () => submitTt(true));
+      mountPhoneCountdown("phoneTtTimer", tt.deadline);
       return;
     }
 
     app.innerHTML = `
       ${renderPlayerHeader(me)}
       <div class="arcade-panel" style="padding:24px; text-align:center;">
-        <div style="font-size:2.6rem;">👀</div>
-        <div class="pixel-font" style="color:var(--neon-pink); font-size:0.85rem; margin:10px 0;">
-          SPOTLIGHT ON ${esc((spot?.name || "PLAYER").toUpperCase())}!
+        <div style="font-size:2.6rem;">✅</div>
+        <div class="pixel-font" style="color:var(--neon-green); font-size:0.9rem; margin:10px 0;">
+          LOCKED IN!
         </div>
-        <p style="color:var(--text-dim);">Watch their poker face while they write 2 truths &amp; 1 sneaky lie! 😏</p>
+        <p style="color:var(--text-dim);">Waiting for everyone else to finish writing — then the spotlights roll back-to-back! 🎭</p>
+        ${me.isVip ? `<button id="btnVipTtStart" class="btn btn-gold btn-lg" style="width:100%; margin-top:10px;">Start Spotlights Now ▶</button>` : ""}
       </div>
     `;
+    document.getElementById("btnVipTtStart")?.addEventListener("click", () => send({ type: "twotruths_next" }));
     return;
   }
 

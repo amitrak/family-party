@@ -332,12 +332,20 @@ export interface TwoTruthsStatement {
   isLie: boolean;
 }
 
+export interface TwoTruthsSubmission {
+  truth1: string;
+  truth2: string;
+  lie: string;
+}
+
 export interface TwoTruthsState {
   phase: "write" | "vote" | "reveal" | "final";
   roundIndex: number;
   totalRounds: number;
   spotlightOrder: string[];
   deadline: number;
+  submissions?: Record<string, TwoTruthsSubmission>;
+  submitted?: Record<string, boolean>;
   statements: TwoTruthsStatement[];
   votes: Record<string, string>;
   lastPoints: Record<string, number>;
@@ -659,6 +667,12 @@ export class PartyRoom extends DurableObject<{
   private publicState(): Omit<RoomState, "usedDecks"> | null {
     if (!this.state) return null;
     const { usedDecks: _internalDecks, ...pub } = this.state;
+    if (pub.twotruths?.submissions) {
+      const submitted: Record<string, boolean> = {};
+      for (const pid of Object.keys(pub.twotruths.submissions)) submitted[pid] = true;
+      const { submissions: _hiddenSubs, ...safeTt } = pub.twotruths;
+      pub.twotruths = { ...safeTt, submitted };
+    }
     return pub;
   }
 
@@ -2491,8 +2505,7 @@ export class PartyRoom extends DurableObject<{
       case "twotruths_submit": {
         if (state.mode !== "twotruths" || !state.twotruths || state.twotruths.phase !== "write") return;
         const playerId = String(msg.playerId || meta.playerId || "");
-        const spotId = state.twotruths.spotlightOrder[state.twotruths.roundIndex];
-        if (playerId !== spotId) return;
+        if (!state.players[playerId]) return;
         const t1 = String(msg.truth1 || "").trim().slice(0, 80);
         const t2 = String(msg.truth2 || "").trim().slice(0, 80);
         const lie = String(msg.lie || "").trim().slice(0, 80);
@@ -2502,7 +2515,19 @@ export class PartyRoom extends DurableObject<{
           ws.send(JSON.stringify({ type: "error", message: kidBlock }));
           return;
         }
-        await this.beginTwoTruthsVoting(state, t1, t2, lie);
+        if (!state.twotruths.submissions) state.twotruths.submissions = {};
+        if (!state.twotruths.submitted) state.twotruths.submitted = {};
+        state.twotruths.submissions[playerId] = { truth1: t1, truth2: t2, lie };
+        state.twotruths.submitted[playerId] = true;
+
+        const activeIds = this.activePlayerIds(state);
+        if (activeIds.length > 0 && activeIds.every((id) => Boolean(state.twotruths!.submissions?.[id]))) {
+          await this.beginTwoTruthsVoting(state);
+        } else {
+          this.emit("twotruths_locked", "lock");
+          await this.persist();
+          this.broadcast();
+        }
         return;
       }
 
@@ -2536,16 +2561,7 @@ export class PartyRoom extends DurableObject<{
         } else if (state.twotruths.phase === "reveal") {
           if (state.twotruths.roundIndex + 1 < state.twotruths.totalRounds) {
             state.twotruths.roundIndex += 1;
-            state.twotruths.phase = "write";
-            state.twotruths.statements = [];
-            state.twotruths.votes = {};
-            state.twotruths.lastPoints = {};
-            state.twotruths.deadline = Date.now() + 45_000;
-            await this.ctx.storage.setAlarm(state.twotruths.deadline);
-            const nextSpot = state.players[state.twotruths.spotlightOrder[state.twotruths.roundIndex]];
-            this.emit("twotruths_round", "start", `Spotlight on ${nextSpot?.name || "the next player"}! Write two truths and one sneaky lie!`);
-            await this.persist();
-            this.broadcast();
+            await this.beginTwoTruthsVoting(state);
           } else {
             state.twotruths.phase = "final";
             await this.ctx.storage.deleteAlarm();
@@ -4083,8 +4099,8 @@ export class PartyRoom extends DurableObject<{
   private async startTwoTruths(state: RoomState): Promise<void> {
     this.resetRoundPowerups(state);
     const ids = shuffle(this.activePlayerIds(state));
-    const spotlightOrder = ids.slice(0, Math.min(3, ids.length));
-    const deadline = Date.now() + 45_000;
+    const spotlightOrder = ids.length > 0 ? ids : shuffle(Object.keys(state.players));
+    const deadline = Date.now() + 90_000;
 
     state.mode = "twotruths";
     state.napkin = null;
@@ -4104,40 +4120,53 @@ export class PartyRoom extends DurableObject<{
       totalRounds: spotlightOrder.length,
       spotlightOrder,
       deadline,
+      submissions: {},
+      submitted: {},
       statements: [],
       votes: {},
       lastPoints: {},
     };
     await this.ctx.storage.setAlarm(deadline);
-    const firstSpot = state.players[spotlightOrder[0]];
     this.emit(
       "twotruths_start",
       "start",
-      `Two Truths and a Lie! Spotlight on ${firstSpot?.name || "Player 1"}! Write two truths and one sneaky lie on your phone!`
+      "Two Truths and a Lie! Everyone grab your phone — you have 90 seconds to write two truths and one sneaky lie!"
     );
     await this.persist();
     this.broadcast();
   }
 
-  private async beginTwoTruthsVoting(state: RoomState, truth1?: string, truth2?: string, lie?: string): Promise<void> {
+  private async beginTwoTruthsVoting(state: RoomState): Promise<void> {
     if (!state.twotruths) return;
-    const t1 = truth1 || "I secretly love eating leftover holiday pie for breakfast";
-    const t2 = truth2 || "I have definitely looked up the rules to a board game mid-match";
-    const l = lie || "I once arm-wrestled Crazy Carl in Hemet and won";
+    // When moving out of the simultaneous write phase, spotlight everyone who submitted (shuffled)!
+    if (state.twotruths.phase === "write") {
+      const submittedIds = Object.keys(state.twotruths.submissions || {}).filter((id) => Boolean(state.players[id]));
+      if (submittedIds.length > 0) {
+        state.twotruths.spotlightOrder = shuffle(submittedIds);
+        state.twotruths.totalRounds = state.twotruths.spotlightOrder.length;
+        state.twotruths.roundIndex = 0;
+      }
+    }
+    const spotId = state.twotruths.spotlightOrder[state.twotruths.roundIndex];
+    const sub = spotId ? state.twotruths.submissions?.[spotId] : undefined;
+    const t1 = sub?.truth1 || "I secretly love eating leftover holiday pie for breakfast";
+    const t2 = sub?.truth2 || "I have definitely looked up the rules to a board game mid-match";
+    const l = sub?.lie || "I once arm-wrestled Carl in Hemet and won";
     state.twotruths.statements = shuffle([
       { id: "s_t1", text: t1, isLie: false },
       { id: "s_t2", text: t2, isLie: false },
       { id: "s_lie", text: l, isLie: true },
     ]);
     state.twotruths.votes = {};
+    state.twotruths.lastPoints = {};
     state.twotruths.phase = "vote";
-    state.twotruths.deadline = Date.now() + 20_000;
+    state.twotruths.deadline = Date.now() + 22_000;
     await this.ctx.storage.setAlarm(state.twotruths.deadline);
-    const spot = state.players[state.twotruths.spotlightOrder[state.twotruths.roundIndex]];
+    const spot = state.players[spotId];
     this.emit(
       "twotruths_vote_start",
       "select",
-      `Read ${spot?.name || "their"} three statements and spot the sneaky LIE on your phone!`
+      `Spotlight on ${spot?.name || "the next player"}! Read their three statements and spot the sneaky lie on your phone!`
     );
     await this.persist();
     this.broadcast();

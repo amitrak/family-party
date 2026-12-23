@@ -791,6 +791,7 @@ function connectSocket() {
           "caption_voted",
           "fibbage_locked",
           "fibbage_voted",
+          "twotruths_locked",
           "twotruths_voted",
           "hottakes_voted",
           "player_joined",
@@ -903,6 +904,7 @@ function connectSocket() {
         "caption_voted",
         "fibbage_locked",
         "fibbage_voted",
+        "twotruths_locked",
         "twotruths_voted",
         "hottakes_voted",
         "player_presence",
@@ -1244,11 +1246,11 @@ function getWaitingInfo() {
     const spotId = tt.spotlightOrder[tt.roundIndex];
     if (tt.phase === "write") {
       deadline = tt.deadline;
-      totalSec = 45;
-      waiting = pool.filter((p) => p.id === spotId);
+      totalSec = 90;
+      waiting = pool.filter((p) => !tt.submitted?.[p.id]);
     } else if (tt.phase === "vote") {
       deadline = tt.deadline;
-      totalSec = 20;
+      totalSec = 22;
       const eligible = pool.length > 1 ? pool.filter((p) => p.id !== spotId) : pool;
       waiting = eligible.filter((p) => !tt.votes[p.id]);
     }
@@ -3133,33 +3135,37 @@ function renderTwoTruths() {
 
   const isReveal = tt.phase === "reveal";
   const isVote = tt.phase === "vote";
+  const isWrite = tt.phase === "write";
   const freshReveal = isReveal && getRevealChoreoKey() !== lastChoreoKey;
   const letters = ["A", "B", "C"];
 
   return `
     <section class="arcade-panel stage-card">
-      <div style="display:flex; align-items:center; justify-content:space-between; width:100%; max-width:960px; flex-wrap:wrap; gap:10px;">
-        <span class="pixel-font" style="color:var(--neon-pink); font-size:0.8rem;">
-          🎭 TWO TRUTHS &amp; A LIE (${tt.roundIndex + 1}/${tt.totalRounds})
+      <div style="display:flex; align-items:center; justify-content:space-between; width:100%; max-width:1020px; flex-wrap:wrap; gap:10px;">
+        <span class="pixel-font" style="color:var(--neon-pink); font-size:0.85rem;">
+          ${isWrite ? "🎭 TWO TRUTHS &amp; A LIE — EVERYONE WRITE!" : `🎭 SPOTLIGHT ${tt.roundIndex + 1} OF ${tt.totalRounds}`}
         </span>
         ${!isReveal ? `<div id="countdownPill" class="timer-pill">⏱ ${secs}s</div>` : `<span id="ttStatusBadge" class="pixel-font" style="color:${freshReveal ? "var(--neon-gold)" : "#4ade80"}; font-size:0.85rem;">${freshReveal ? "SPOTLIGHT REVEAL..." : "LIE EXPOSED!"}</span>`}
       </div>
 
+      ${
+        isWrite
+          ? `<div style="font-size:clamp(1.55rem, 3vw, 2.3rem); font-weight:800; max-width:960px; line-height:1.25;">
+              Everyone grab your phone! Write <strong>2 Truths &amp; 1 Sneaky Lie</strong>! 😏
+            </div>
+            <div style="font-size:1.15rem; color:var(--text-dim);">
+              Everyone writes at the same time — then we spotlight each player back-to-back!
+            </div>`
+          : `
       <div style="display:flex; align-items:center; gap:14px; justify-content:center; flex-wrap:wrap;">
         ${spot?.avatar ? avatarImgTag(spot.avatar, spot.fallbackAvatar || spot.avatar, spot.name, `style="width:76px;height:76px;border-radius:16px;border:4px solid var(--neon-gold);"`) : ""}
         <div style="text-align:left;">
           <div class="pixel-font" style="color:var(--neon-gold); font-size:0.75rem;">SPOTLIGHT ON</div>
-          <div style="font-size:1.8rem; font-weight:800;">${esc(spot?.name || "Player")}</div>
+          <div style="font-size:1.85rem; font-weight:800;">${esc(spot?.name || "Player")}</div>
         </div>
       </div>
 
-      ${
-        tt.phase === "write"
-          ? `<div style="font-size:1.45rem; font-weight:700; color:var(--text-dim); max-width:860px;">
-              <strong>${esc(spot?.name || "They")}</strong> is writing <strong>2 Truths &amp; 1 Lie</strong> — watch their poker face! 😏
-            </div>`
-          : `
-        <div style="display:flex; flex-direction:column; gap:14px; width:100%; max-width:1020px;">
+      <div style="display:flex; flex-direction:column; gap:14px; width:100%; max-width:1020px;">
           ${tt.statements
             .map((s, idx) => {
               const voterObjs = Object.entries(tt.votes)
@@ -3177,7 +3183,7 @@ function renderTwoTruths() {
                       ? `<div class="voter-chip-row" style="justify-content:flex-start;">
                            ${voterObjs.map((vp) => renderVoterChip(vp, freshReveal)).join("")}
                          </div>
-                         <div class="${freshReveal ? "reveal-hidden" : ""}" data-tt-meta="${esc(s.id)}" style="margin-top:8px; font-size:0.92rem; font-weight:800; color:${s.isLie ? "#fca5a5" : "#4ade80"};">
+                         <div class="${freshReveal ? "reveal-hidden" : ""}" data-tt-meta="${esc(s.id)}" style="margin-top:8px; font-size:0.95rem; font-weight:800; color:${s.isLie ? "#fca5a5" : "#4ade80"};">
                            ${
                              s.isLie
                                ? `🤥 THAT WAS THE LIE! ${voterObjs.length ? "BUSTED! (+500 each)" : `${esc(spot?.name || "")} fooled the whole room!`}`
@@ -3198,8 +3204,8 @@ function renderTwoTruths() {
         ${players
           .map((p) => {
             const pts = tt.lastPoints?.[p.id] || 0;
-            const isSpot = p.id === spotId;
-            const done = tt.phase === "write" ? !isSpot : isVote ? isSpot || Boolean(tt.votes[p.id]) : true;
+            const isSpot = !isWrite && p.id === spotId;
+            const done = isWrite ? Boolean(tt.submitted?.[p.id]) : isVote ? isSpot || Boolean(tt.votes[p.id]) : true;
             const extra = isReveal
               ? pts > 0
                 ? `+${pts}!`
@@ -3215,7 +3221,7 @@ function renderTwoTruths() {
       </div>
 
       <button class="btn btn-gold btn-lg" id="btnTwoTruthsNext">
-        ${tt.phase === "write" ? "Skip / Use Fun Statements ▶" : isVote ? "Expose the Lie ▶" : tt.roundIndex + 1 < tt.totalRounds ? "Next Spotlight ▶" : "Final Scoreboard 🏆"}
+        ${isWrite ? "Start Spotlights ▶" : isVote ? "Expose the Lie ▶" : tt.roundIndex + 1 < tt.totalRounds ? "Next Spotlight ▶" : "Final Scoreboard 🏆"}
       </button>
     </section>
   `;
