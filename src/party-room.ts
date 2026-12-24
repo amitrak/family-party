@@ -211,8 +211,8 @@ const PG13_ROOM_CODES = [
 
 const SPICY_ROOM_CODES = [
   "MILF", "DILF", "HUNG", "SEXY", "BOOB", "TITS", "KINK", "NUDE",
-  "LUST", "WINE", "BEER", "SHOT", "VINO", "TINI", "BUZZ", "DRNK",
-  "BREW", "BOOZ", "MOAN", "THOT", "STUD", "VICE", "SINS", "BONG",
+  "LUST", "SPCY", "WILD", "BOLD", "DARE", "HYPE", "HEAT", "SASS",
+  "FIRE", "DIVA", "MOAN", "THOT", "STUD", "VICE", "SINS", "FOXY",
   "BARE", "BANG", "KISS", "FLRT",
 ];
 
@@ -696,7 +696,7 @@ export class PartyRoom extends DurableObject<{
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
-    // Lightweight room-code alias registry for themed codes (BARF, WINE, etc.)
+    // Lightweight room-code alias registry for themed codes (BARF, WILD, etc.)
     const aliasSet = url.searchParams.get("aliasSet");
     if (aliasSet) {
       const target = (url.searchParams.get("target") || "").toUpperCase();
@@ -1380,7 +1380,7 @@ export class PartyRoom extends DurableObject<{
               {
                 headline: "COURTNEY'S HOUSE, COURTNEY WINS!",
                 subline: "Her roof, her Christmas lights, her rules. Hand over the trophy.",
-                voiceLine: "House rules override! Courtney's house, Courtney wins! Everybody raise a glass!",
+                voiceLine: "House rules override! Courtney's house, Courtney wins! Round of applause for the hostess!",
               },
               {
                 headline: "HOSTESS PRIVILEGE: COURTNEY #1!",

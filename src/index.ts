@@ -124,7 +124,7 @@ export default {
       if (!rawCode || rawCode.length > 8) {
         return new Response("Invalid room code", { status: 400 });
       }
-      // If a player manually typed a themed display code (e.g. BARF, WINE), resolve to the live room
+      // If a player manually typed a themed display code (e.g. BARF, WILD), resolve to the live room
       if (url.searchParams.get("role") === "player") {
         try {
           const reg = env.PARTY_ROOM.getByName("__CODE_REGISTRY__");
