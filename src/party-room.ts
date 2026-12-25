@@ -786,6 +786,10 @@ export class PartyRoom extends DurableObject<{
         await this.ctx.storage.put("caption_archive", all);
         return Response.json({ ok: true, votes: target.votes });
       }
+      if (archiveAction === "clear" && request.method === "POST") {
+        await this.ctx.storage.put("caption_archive", {});
+        return Response.json({ ok: true, cleared: true });
+      }
       return Response.json({ error: "Unknown archive action" }, { status: 400 });
     }
 

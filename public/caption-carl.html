@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
     <meta name="theme-color" content="#1e120a" />
     <title>Caption Carl — The Official Hemet Archive</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -361,7 +362,11 @@
       }
 
       async function loadData() {
-        const res = await fetch(`${ASSET_ORIGIN}/api/caption-carl`);
+        const res = await fetch("/caption-carl/api", { credentials: "same-origin" });
+        if (res.status === 401) {
+          window.location.reload();
+          return;
+        }
         const data = await res.json();
         scenes = data.scenes || [];
         captionsByScene = data.captions || {};
@@ -377,11 +382,16 @@
         const author = globalNameInput.value.trim() || "Anonymous";
         btn.disabled = true;
         try {
-          const res = await fetch(`${ASSET_ORIGIN}/api/caption-carl/submit`, {
+          const res = await fetch("/caption-carl/api/submit", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
             body: JSON.stringify({ sceneId, text, author }),
           });
+          if (res.status === 401) {
+            window.location.reload();
+            return;
+          }
           const data = await res.json();
           if (data.ok && data.entry) {
             if (!captionsByScene[sceneId]) captionsByScene[sceneId] = [];
@@ -404,9 +414,10 @@
         const item = list.find((c) => c.id === captionId);
         if (item) item.votes += 1;
         render();
-        await fetch(`${ASSET_ORIGIN}/api/caption-carl/vote`, {
+        await fetch("/caption-carl/api/vote", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify({ sceneId, captionId }),
         });
       }

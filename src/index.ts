@@ -64,35 +64,220 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+const CAPTION_CARL_PASSWORD = "Andrew";
+const CAPTION_CARL_COOKIE_NAME = "cc_auth";
+const CAPTION_CARL_COOKIE_VALUE = "cc_v1_andrew_ok";
+const NOINDEX_HEADERS: Record<string, string> = {
+  "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
+  "Cache-Control": "private, no-store",
+};
+
+function isCaptionCarlAuthed(request: Request): boolean {
+  const hdrPass = (request.headers.get("X-Caption-Carl-Password") || "").trim();
+  if (hdrPass === CAPTION_CARL_PASSWORD) return true;
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const parts = cookieHeader.split(";").map((c) => c.trim());
+  return parts.includes(`${CAPTION_CARL_COOKIE_NAME}=${CAPTION_CARL_COOKIE_VALUE}`);
+}
+
+function renderCaptionCarlGateHtml(): string {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="theme-color" content="#1a110b" />
+    <title>Private Page</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #fffbeb;
+        background:
+          radial-gradient(circle at 20% 15%, rgba(249, 115, 22, 0.2), transparent 45%),
+          linear-gradient(170deg, #1a110b 0%, #2a180d 55%, #190d0a 100%);
+      }
+      .card {
+        width: min(380px, 100%);
+        background: #2b1a10;
+        border: 3px solid #facc15;
+        border-radius: 18px;
+        padding: 26px 22px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+        color: #facc15;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 0.95rem;
+        color: #fed7aa;
+      }
+      input {
+        width: 100%;
+        padding: 13px 14px;
+        border-radius: 12px;
+        border: 2px solid #78350f;
+        background: #1a110b;
+        color: #fffbeb;
+        font-size: 1.05rem;
+        outline: none;
+        margin-bottom: 12px;
+      }
+      input:focus { border-color: #facc15; }
+      button {
+        width: 100%;
+        padding: 13px 16px;
+        border-radius: 12px;
+        border: 0;
+        background: #facc15;
+        color: #1a110b;
+        font-size: 1rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.6; cursor: default; }
+      .err {
+        min-height: 20px;
+        margin-top: 10px;
+        color: #fca5a5;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <form class="card" id="gateForm">
+      <h1>🔒 Family Archive</h1>
+      <p>Enter the password to continue.</p>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" autofocus required />
+      <button id="btn" type="submit">Unlock</button>
+      <div class="err" id="err"></div>
+    </form>
+    <script>
+      const form = document.getElementById("gateForm");
+      const pw = document.getElementById("pw");
+      const btn = document.getElementById("btn");
+      const err = document.getElementById("err");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        err.textContent = "";
+        btn.disabled = true;
+        try {
+          const res = await fetch("/caption-carl/auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ password: pw.value }),
+          });
+          if (res.ok) {
+            window.location.reload();
+            return;
+          }
+          err.textContent = "Incorrect password — try again.";
+          pw.select();
+        } catch {
+          err.textContent = "Connection error — try again.";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>`;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // 0. Persistent Caption Carl Archive REST API (CORS-enabled for mitrak.org/caption-carl)
-    if (url.pathname.startsWith("/api/caption-carl")) {
-      const corsHeaders = {
-        "Access-Control-Allow-Origin": "*",
+    // 0a. Caption Carl Password Auth endpoint (same-origin on mitrak.org & party.mitrak.org)
+    if (
+      (url.pathname === "/caption-carl/auth" || url.pathname === "/api/caption-carl/auth") &&
+      request.method === "POST"
+    ) {
+      const body = (await request.json().catch(() => ({}))) as { password?: string };
+      const attempt = String(body.password || "").trim();
+      if (attempt !== CAPTION_CARL_PASSWORD) {
+        return Response.json({ ok: false, error: "Incorrect password" }, { status: 401, headers: NOINDEX_HEADERS });
+      }
+      const isHttps = url.protocol === "https:";
+      const isMitrak = url.hostname === "mitrak.org" || url.hostname.endsWith(".mitrak.org");
+      const cookieParts = [
+        `${CAPTION_CARL_COOKIE_NAME}=${CAPTION_CARL_COOKIE_VALUE}`,
+        "Path=/",
+        "HttpOnly",
+        "SameSite=Lax",
+        "Max-Age=2592000",
+      ];
+      if (isHttps) cookieParts.push("Secure");
+      if (isMitrak) cookieParts.push("Domain=.mitrak.org");
+      return Response.json(
+        { ok: true },
+        {
+          headers: {
+            ...NOINDEX_HEADERS,
+            "Set-Cookie": cookieParts.join("; "),
+          },
+        }
+      );
+    }
+
+    // 0b. Persistent Caption Carl Archive REST API (password-protected + noindex)
+    if (url.pathname.startsWith("/api/caption-carl") || url.pathname.startsWith("/caption-carl/api")) {
+      const origin = request.headers.get("Origin") || "";
+      const allowedOrigin =
+        origin === "https://mitrak.org" ||
+        origin === "https://www.mitrak.org" ||
+        origin === "https://party.mitrak.org"
+          ? origin
+          : "";
+      const corsHeaders: Record<string, string> = {
+        ...NOINDEX_HEADERS,
         "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Headers": "Content-Type, X-Caption-Carl-Password",
+        ...(allowedOrigin
+          ? { "Access-Control-Allow-Origin": allowedOrigin, "Access-Control-Allow-Credentials": "true" }
+          : {}),
       };
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: corsHeaders });
       }
+      if (!isCaptionCarlAuthed(request)) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      }
+      const subPath = url.pathname.startsWith("/caption-carl/api")
+        ? url.pathname.slice("/caption-carl/api".length)
+        : url.pathname.slice("/api/caption-carl".length);
       const archiveStub = env.PARTY_ROOM.getByName("__CAPTION_CARL_ARCHIVE__");
       let res: Response;
-      if (url.pathname === "/api/caption-carl" && request.method === "GET") {
+      if ((subPath === "" || subPath === "/") && request.method === "GET") {
         res = await archiveStub.fetch("https://archive.internal/?archive=list");
-      } else if (url.pathname === "/api/caption-carl/submit" && request.method === "POST") {
+      } else if (subPath === "/submit" && request.method === "POST") {
         res = await archiveStub.fetch("https://archive.internal/?archive=add", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: await request.text(),
         });
-      } else if (url.pathname === "/api/caption-carl/vote" && request.method === "POST") {
+      } else if (subPath === "/vote" && request.method === "POST") {
         res = await archiveStub.fetch("https://archive.internal/?archive=vote", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: await request.text(),
+        });
+      } else if (subPath === "/clear" && request.method === "POST") {
+        res = await archiveStub.fetch("https://archive.internal/?archive=clear", {
+          method: "POST",
         });
       } else {
         return Response.json({ error: "Not found" }, { status: 404, headers: corsHeaders });
@@ -102,6 +287,28 @@ export default {
         status: res.status,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
+    }
+
+    // 0c. Protected Caption Carl Page (/caption-carl, /caption-carl/, /caption-carl.html) + strict noindex
+    if (
+      url.pathname === "/caption-carl" ||
+      url.pathname === "/caption-carl/" ||
+      url.pathname === "/caption-carl.html"
+    ) {
+      if (!isCaptionCarlAuthed(request)) {
+        return new Response(renderCaptionCarlGateHtml(), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=UTF-8",
+            ...NOINDEX_HEADERS,
+          },
+        });
+      }
+      const assetUrl = new URL("/caption-carl.html", url.origin);
+      const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), { method: "GET" }));
+      const headers = new Headers(assetRes.headers);
+      for (const [k, v] of Object.entries(NOINDEX_HEADERS)) headers.set(k, v);
+      return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
     // 0b. Shareable Family Game Night Yearbook REST API
