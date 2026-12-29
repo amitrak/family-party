@@ -158,7 +158,7 @@ function renderCaptionCarlGateHtml(): string {
   </head>
   <body>
     <form class="card" id="gateForm">
-      <h1>🔒 Family Archive</h1>
+      <h1>🔒 Private Page</h1>
       <p>Enter the password to continue.</p>
       <input id="pw" type="password" autocomplete="current-password" placeholder="Password" autofocus required />
       <button id="btn" type="submit">Unlock</button>
@@ -201,9 +201,22 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // 0a. Caption Carl Password Auth endpoint (same-origin on mitrak.org & party.mitrak.org)
+    // Always serve strict robots.txt so crawlers immediately stay out
+    if (url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nDisallow: /\n", {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=UTF-8",
+          ...NOINDEX_HEADERS,
+        },
+      });
+    }
+
+    // 0a. Shared Password Auth endpoint (unlocks full game + Caption Carl across *.mitrak.org)
     if (
-      (url.pathname === "/caption-carl/auth" || url.pathname === "/api/caption-carl/auth") &&
+      (url.pathname === "/auth" ||
+        url.pathname === "/caption-carl/auth" ||
+        url.pathname === "/api/caption-carl/auth") &&
       request.method === "POST"
     ) {
       const body = (await request.json().catch(() => ({}))) as { password?: string };
@@ -289,21 +302,34 @@ export default {
       });
     }
 
-    // 0c. Protected Caption Carl Page (/caption-carl, /caption-carl/, /caption-carl.html) + strict noindex
+    // 0c. Global Auth Gate — lock the ENTIRE game, pages, APIs, WebSockets & assets behind "Andrew"
+    if (!isCaptionCarlAuthed(request)) {
+      const isApi = url.pathname.startsWith("/api/") || url.pathname.startsWith("/caption-carl/api");
+      const isWs = url.pathname.startsWith("/ws/");
+      const isStaticFile = /\.(js|mjs|css|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|json|map|wav|mp3)$/i.test(
+        url.pathname
+      );
+      if (isApi) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: NOINDEX_HEADERS });
+      }
+      if (isWs || isStaticFile) {
+        return new Response("Unauthorized", { status: 401, headers: NOINDEX_HEADERS });
+      }
+      return new Response(renderCaptionCarlGateHtml(), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=UTF-8",
+          ...NOINDEX_HEADERS,
+        },
+      });
+    }
+
+    // 0d. Protected Caption Carl Page (/caption-carl, /caption-carl/, /caption-carl.html) + strict noindex
     if (
       url.pathname === "/caption-carl" ||
       url.pathname === "/caption-carl/" ||
       url.pathname === "/caption-carl.html"
     ) {
-      if (!isCaptionCarlAuthed(request)) {
-        return new Response(renderCaptionCarlGateHtml(), {
-          status: 200,
-          headers: {
-            "Content-Type": "text/html; charset=UTF-8",
-            ...NOINDEX_HEADERS,
-          },
-        });
-      }
       const assetUrl = new URL("/caption-carl.html", url.origin);
       const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), { method: "GET" }));
       const headers = new Headers(assetRes.headers);
@@ -570,7 +596,16 @@ Rules:
       }
     }
 
-    // 4. Static assets (TV Host screen & Phone Controller)
-    return env.ASSETS.fetch(request);
+    // 4. Authenticated static assets (TV Host screen, Phone Controller, Yearbook, art/avatars)
+    const assetRes = await env.ASSETS.fetch(request);
+    const headers = new Headers(assetRes.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+    const ct = headers.get("Content-Type") || "";
+    if (ct.includes("text/html")) {
+      headers.set("Cache-Control", "private, no-store");
+    } else {
+      headers.set("Cache-Control", "private, max-age=3600");
+    }
+    return new Response(assetRes.body, { status: assetRes.status, headers });
   },
 };
